@@ -3,6 +3,7 @@ import { render } from 'astro:content';
 import Base from '../../layouts/Base.astro';
 import Toc from '../../components/Toc.astro';
 import Tiles from '../../components/Tiles.astro';
+import Night from '../../components/Night.astro';
 import * as blog from '../../components/blog';
 import { getPosts, ogUrl, isoDate, minutesRead, type Post } from '../../lib/posts';
 
@@ -34,6 +35,7 @@ const minutes = minutesRead(post);
     </header>
 
     {d.pattern === 'tiles' && <div class="banner"><Tiles variant="banner" seed={post.id} /></div>}
+    {d.pattern === 'night' && <div class="banner"><Night variant="banner" seed={post.id} /></div>}
 
     <div class="layout">
       <aside class="rail"><div class="sticky"><Toc headings={headings} /></div></aside>

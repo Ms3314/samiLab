@@ -1,0 +1,65 @@
+---
+// Part 2, Light: it cuts the note by meaning (one bullet, one fact, heading in front),
+// fingerprints each fact, and asks whether a card with that name already exists.
+import Figure from './Figure.astro';
+import { NOTE_FILE, NOTE_LINES, FACTS } from '../../data/dreaming';
+interface Props { n?: number }
+const { n } = Astro.props;
+---
+<Figure n={n} caption="Light cuts the note by meaning: one bullet is one fact, with its heading put in front. Each fact becomes a card named after its fingerprint." strip="76px">
+  <div class="lc">
+    <div class="file">
+      <p class="bar mono">{NOTE_FILE}</p>
+      {NOTE_LINES.map((l, i) => (
+        <div class:list={['ln', 'mono', { head: i === 0 }]}><span class="no">{i + 1}</span><span class="tx">{l}</span></div>
+      ))}
+    </div>
+
+    <p class="step label"><span>Light: one bullet = one fact, heading in front</span></p>
+
+    <div class="facts">
+      {FACTS.map((f) => (
+        <div class="part fact" tabindex="0">
+          <span class="ft">{f.text}</span>
+          <span class="fp"><span class="k">fingerprint</span> <span class="mono">{f.fp}</span></span>
+          <span class="q">card <span class="mono">memory:claim:{f.fp}</span> exists? <b>no</b></span>
+          <span class="new"><span class="label">new fact card</span> 1 note mark</span>
+          <span class="say"><span class="label">The {f.short} fact</span>Light fingerprints the fact text and looks for a card with that name. There is none, so it makes one with a note mark.</span>
+        </div>
+      ))}
+    </div>
+
+    <div class="part rule" tabindex="0">
+      <span class="label">if a card already exists</span>
+      <span>Light adds one note mark to it instead, fact card or chunk card.</span>
+      <span class="say"><span class="label">A match</span>This is how a fact that comes back on another day collects more note marks on the same card.</span>
+    </div>
+  </div>
+</Figure>
+
+<style>
+  .lc { display: grid; gap: var(--space-3); }
+  .file { border: 1px solid var(--line); border-radius: var(--radius-md); background: var(--surface-raised); overflow: hidden; }
+  .bar { padding: 6px var(--space-3); font-size: 11px; line-height: 16px; color: var(--ink-muted); background: var(--surface-sunken); border-bottom: 1px solid var(--line); }
+  .ln { display: grid; grid-template-columns: 16px minmax(0, 1fr); gap: var(--space-2); padding: 3px var(--space-3); font-size: 12.5px; line-height: 20px; }
+  .ln:not(.head) { background: var(--link-soft); }
+  .no { color: var(--ink-faint); text-align: right; }
+  .tx { overflow-wrap: anywhere; }
+
+  .step { display: flex; align-items: center; gap: var(--space-2); color: var(--running); }
+  .step::before, .step::after { content: ''; flex: 1; border-top: 1px dashed color-mix(in srgb, var(--running) 50%, var(--line)); }
+
+  .facts { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: var(--space-2); }
+  .fact { display: grid; align-content: start; gap: 6px; padding: var(--space-3); border: 1px solid color-mix(in srgb, var(--link) 35%, var(--line)); border-radius: var(--radius-md); background: var(--surface-raised); }
+  .ft { font: 500 13px/19px var(--sans); }
+  .fp, .q { font: 400 12px/17px var(--sans); color: var(--ink-muted); overflow-wrap: anywhere; }
+  .fp .mono, .q .mono { font-size: 11.5px; color: var(--ink); }
+  .k { color: var(--ink-faint); }
+  .q b { font-weight: 600; color: var(--ink); }
+  .new { display: flex; flex-wrap: wrap; align-items: baseline; gap: 6px; padding-top: 6px; border-top: 1px solid var(--line); font: 500 12px/17px var(--sans); }
+  .new .label { color: var(--link); }
+
+  .rule { display: grid; gap: 2px; padding: 8px var(--space-3); border: 1px dashed var(--line-strong); border-radius: var(--radius-md); font: 400 13px/19px var(--sans); color: var(--ink-muted); }
+
+  @media (max-width: 640px) { .facts { grid-template-columns: 1fr; } }
+</style>

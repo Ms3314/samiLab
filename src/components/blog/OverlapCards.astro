@@ -1,0 +1,76 @@
+---
+// Part 2, Scenario 2: one fact in the overlap of chunks 1 and 2. A question about it matches both
+// chunks, so every search returns both, and both chunk cards collect every mark.
+// Same 45-column grid as Part 1's Overlap figure: one column = 20 tokens.
+import Figure from './Figure.astro';
+interface Props { n?: number }
+const { n } = Astro.props;
+---
+<Figure n={n} caption="One fact in an overlap. Every question about it returns both chunks, so both chunk cards collect every mark. The token ranges are an illustration." strip="76px">
+  <div class="chart">
+    <div class="note">a long daily note · about 900 tokens</div>
+    <div class="band" aria-hidden="true"><span>overlap</span></div>
+
+    <div class="part chunk c1" tabindex="0"><span class="cn">chunk 1 · 0 to 400</span>
+      <span class="say"><span class="label">Chunk 1</span>Tokens 0 to 400. Its last 80 tokens hold the fact.</span></div>
+    <div class="part chunk c2" tabindex="0"><span class="cn">chunk 2 · 320 to 720</span>
+      <span class="say"><span class="label">Chunk 2</span>Tokens 320 to 720. It starts by repeating the last 80 tokens of chunk 1, so it holds the fact too.</span></div>
+    <div class="part chunk c3" tabindex="0"><span class="cn">chunk 3 · 640 to 900</span>
+      <span class="say"><span class="label">Chunk 3</span>Tokens 640 to 900. The fact is not in it, so a question about the fact does not return it.</span></div>
+
+    <span class="pill p1" aria-hidden="true">fact</span>
+    <span class="pill p2" aria-hidden="true">fact</span>
+  </div>
+
+  <div class="cards">
+    <div class="part card" tabindex="0">
+      <span class="label">chunk 1’s card</span>
+      <span class="st mono">3 search marks · 3 questions</span>
+      <span class="say"><span class="label">Chunk 1’s card</span>Each of the three searches returned chunk 1, so each one added a search mark and its question fingerprint.</span>
+    </div>
+    <div class="part card" tabindex="0">
+      <span class="label">chunk 2’s card</span>
+      <span class="st mono">3 search marks · 3 questions</span>
+      <span class="say"><span class="label">Chunk 2’s card</span>The same three searches returned chunk 2 as well, so it collected the same marks.</span>
+    </div>
+    <div class="part card none" tabindex="0">
+      <span class="label">chunk 3’s card</span>
+      <span class="st mono">no marks</span>
+      <span class="say"><span class="label">Chunk 3</span>Never returned by these questions, so it gets no mark.</span>
+    </div>
+  </div>
+  <p class="rule">Three questions about the fact. Each returns chunks 1 and 2, so both cards can reach three.</p>
+</Figure>
+
+<style>
+  .chart { display: grid; grid-template-columns: repeat(45, minmax(0, 1fr)); grid-template-rows: auto repeat(3, 36px); row-gap: 6px; }
+  .note { grid-column: 1 / -1; grid-row: 1; padding: 6px var(--space-3); text-align: center; font: 500 13px/20px var(--sans); color: var(--ink-muted); background: var(--surface-raised); border: 1px dashed var(--line-strong); border-radius: var(--radius-md); }
+  .chunk { display: flex; align-items: center; padding: 0 var(--space-3); font: 500 12.5px/18px var(--sans); background: var(--running-soft); border: 1px solid color-mix(in srgb, var(--running) 45%, var(--line)); border-radius: var(--radius-md); z-index: 1; min-width: 0; }
+  .cn { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .c1 { grid-column: 1 / 21; grid-row: 2; }
+  .c2 { grid-column: 17 / 37; grid-row: 3; justify-content: flex-end; }
+  .c3 { grid-column: 33 / 46; grid-row: 4; opacity: 0.6; }
+  .band { grid-column: 17 / 21; grid-row: 2 / 4; z-index: 0; margin: -3px 0; display: flex; align-items: flex-end; justify-content: center; border-radius: var(--radius-sm); border: 1px dashed var(--running);
+    background: repeating-linear-gradient(135deg, color-mix(in srgb, var(--running) 22%, transparent) 0 3px, transparent 3px 7px); }
+  .band span { display: none; }
+  .pill { z-index: 2; align-self: center; justify-self: center; padding: 1px 7px; font: 600 11px/16px var(--sans); color: var(--link); background: var(--link-soft); border: 1px solid var(--link); border-radius: var(--radius-pill); }
+  .p1 { grid-column: 17 / 21; grid-row: 2; }
+  .p2 { grid-column: 17 / 21; grid-row: 3; }
+
+  .cards { display: grid; grid-template-columns: 1fr 1fr 0.8fr; gap: var(--space-2); margin-top: var(--space-4); }
+  .card { display: grid; gap: 2px; padding: var(--space-3); border: 1px solid color-mix(in srgb, var(--running) 45%, var(--line)); border-radius: var(--radius-md); background: var(--surface-raised); }
+  .card .label { color: var(--running); }
+  .st { font-size: 13px; line-height: 19px; }
+  .none { border-style: dashed; border-color: var(--line-strong); }
+  .none .label, .none .st { color: var(--ink-faint); }
+  .rule { margin-top: var(--space-3); font: 500 14px/20px var(--sans); text-align: center; }
+
+  @media (max-width: 560px) {
+    .chunk { padding: 0 6px; font-size: 11px; }
+    .c1 .cn, .c2 .cn, .c3 .cn { font-size: 0; }
+    .c1 .cn::before { content: 'chunk 1'; font-size: 11px; }
+    .c2 .cn::before { content: 'chunk 2'; font-size: 11px; }
+    .c3 .cn::before { content: '3'; font-size: 11px; }
+    .cards { grid-template-columns: 1fr; }
+  }
+</style>

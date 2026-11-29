@@ -17,7 +17,31 @@ export const glossary = {
   },
   nightjob: {
     term: 'the night job',
-    tip: 'A background run at night that moves things from short-term into long-term memory. OpenClaw calls it dreaming. We will cover it in a future blog.',
+    tip: 'A background run at night that moves things from short-term into long-term memory. OpenClaw calls it dreaming. Part 2 covers it.',
+  },
+  memorymd: {
+    term: 'MEMORY.md',
+    tip: 'The agent’s long-term memory: a small file of lasting facts, loaded at the start of every session.',
+  },
+  usermd: {
+    term: 'USER.md',
+    tip: 'An optional long-term file for your stable preferences and writing style, loaded at session start.',
+  },
+  dailynote: {
+    term: 'daily note',
+    tip: 'One Markdown file per day, like memory/2026-11-21.md, where the agent writes what it thinks might matter. Short-term memory.',
+  },
+  transcript: {
+    term: 'chat transcript',
+    tip: 'The raw record of a conversation: who said what, in order.',
+  },
+  claim: {
+    term: 'claim',
+    tip: "OpenClaw's own word for a fact. A fact card in this post is a claim card in OpenClaw's code, so a claim is the same thing as a fact.",
+  },
+  retrieval: {
+    term: 'retrieval search',
+    tip: 'The search the agent runs over its notes (memory_search). It finds chunks by meaning and by keywords and returns the best ones.',
   },
   sqlite: {
     term: 'SQLite',

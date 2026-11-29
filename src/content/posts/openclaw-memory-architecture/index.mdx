@@ -12,8 +12,6 @@ OpenClaw is a very popular always-on agent that was all the buzz in early 2026 (
 
 We all understand that agents are just LLMs under the hood, and that an agent is just an API call without its <Gloss k="harness">harness</Gloss> and memory. Honestly, memory is what makes always-on agents like OpenClaw, Groqbot, Claude Duet and Muse interesting. The memory architecture of OpenClaw is especially interesting, and in this post we will explore its components in depth.
 
-{/* Unverified in the draft: the names Groqbot, Claude Duet and Muse. Check them before publishing. */}
-
 <Callout label="Tip">Dotted words and parts of the figures explain themselves when you hover or tap them. Blocks marked "Know more" hold detail you can skip.</Callout>
 
 ## Two kinds of memory
@@ -30,7 +28,7 @@ In long-term memory (persistent memory) we have things like `MEMORY.md`. It stay
 | Lifetime | hours to days | months and up |
 | Cost to write | near zero | must be earned |
 
-OpenClaw also runs a background job at night that moves things from short-term memory into long-term memory. We will call it the night job. OpenClaw calls it dreaming, and we will cover it in a future blog.
+OpenClaw also runs a background job at night that moves things from short-term memory into long-term memory. We will call it the night job. OpenClaw calls it dreaming, and [Part 2](/blog/openclaw-dreaming/) covers it.
 
 ## OpenClaw's memory components
 
@@ -123,7 +121,7 @@ When the agent needs something that is not in its context, it searches for it. T
 <Item term="Vector search">Looks up by meaning. A model turns each text into a list of numbers called an <Gloss k="embedding">embedding</Gloss>, and embeddings with a high <Gloss k="cosine">cosine similarity</Gloss> are close in meaning.</Item>
 <Item term="Keyword search">Looks up by exact words. <Gloss k="bm25">BM25</Gloss> is the classic way to score it. SQLite's <Gloss k="fts5">FTS5</Gloss> provides it, and OpenClaw uses it.</Item>
 <Item term="Hybrid">Runs both and blends the two scores. Meaning search misses exact names and IDs; keyword search misses rephrasings. Together they cover for each other.</Item>
-<Item term="Chunks">Before any search, the index cuts every note into <Gloss k="chunk">chunks</Gloss>, slices of about 400 <Gloss k="token">tokens</Gloss>.</Item>
+<Item term="Chunks">Before any search, the index cuts every daily note into <Gloss k="chunk">chunks</Gloss>, slices of about 400 <Gloss k="token">tokens</Gloss>.</Item>
 </Brief>
 
 ### How a search picks its chunks
@@ -145,7 +143,7 @@ The 70 and 30 are not a quota. They say how much each score counts inside one ch
 
 Here is one `memory_search`, with each setting at the step it controls. Hover a step to read it in plain words.
 
-{/* Checked against OpenClaw main (commit 15e5f75, 2026-11-22). Weights 0.7 / 0.3, minScore 0.35, maxResults 6, MMR lambda 0.7, 30-day half-life, chunks 400 / 80: src/agents/memory-search.ts. The weighted sum, with the keyword score scaled so it never beats the best vector score: extensions/memory-core/src/memory/hybrid.ts. Step order (merge, minimum score, recency, MMR, top 6): docs.openclaw.ai/concepts/memory-search. Not checked: how many candidates each search fetches (the docs say 200 per search, the code has candidateMultiplier 4). */}
+{/* Checked against OpenClaw main (commit 15e5f75, 2026-11-22). Weights 0.7 / 0.3, minScore 0.35, maxResults 6, MMR lambda 0.7, 30-day half-life, chunks 400 / 80: src/agents/memory-search.ts. The weighted sum, with the keyword score scaled so it never beats the best vector score: extensions/memory-core/src/memory/hybrid.ts. Step order (merge, minimum score, recency, MMR, top 6): docs.openclaw.ai/concepts/memory-search. Checked 25 Nov: each search fetches 200 candidates. The docs say 200 per retrieval leg (concepts/memory-search). In the code, SEARCH_CANDIDATE_UNIVERSE is 200 (extensions/memory-core/src/memory/manager-search-orchestration.ts), so candidateMultiplier 4 is capped at 200, and the final list is cut to maxResults 6. Daily notes are cut by size; only MEMORY.md and USER.md are cut one entry at a time (perEntry, manager-index-preparation.ts and markdown-chunks.ts). */}
 
 <Pipeline n={6} />
 
@@ -157,7 +155,7 @@ Here is one `memory_search`, with each setting at the step it controls. Hover a 
 
 ### What the index actually sees
 
-Before any search runs, the index cuts every note into chunks. Our example note is tiny, with line numbers added:
+Before any search runs, the index cuts every daily note into chunks by size. `MEMORY.md` and `USER.md` are the exception: they are cut one bullet or heading at a time. Our example is a daily note, and it is tiny, with line numbers added:
 
 <NoteCut n={7} />
 
@@ -177,10 +175,10 @@ Now run the example. Someone asks, "Which package manager does Sam use?" The sea
 
 > The index cuts by size. A fact is not a size.
 
-Keep this one in mind. It decides what happens to a fact later, and we will cover that in a future blog.
+Keep this one in mind. It decides what happens to a fact later, and [Part 2](/blog/openclaw-dreaming/) shows how.
 
 ## Where this leaves us
 
-So the agent has files it reads, tables that count, and a search tool that hands back chunks. Now look at what is piling up. The agent writes a lot into its notes and only a little into `MEMORY.md`. Who decides what moves? That is the night job, and we will cover it in a future blog.
+So the agent has files it reads, tables that count, and a search tool that hands back chunks. Now look at what is piling up. The agent writes a lot into its notes and only a little into `MEMORY.md`. Who decides what moves? That is the night job, and it is the subject of [Part 2](/blog/openclaw-dreaming/).
 
 <Journey n={9} />

@@ -1,0 +1,94 @@
+---
+// Part 2: the scorecard at a moment in the example. at="day": one chunk card, the night's columns
+// still empty. at="light": after Light, three fact cards and a Light tick on all four.
+import Figure from './Figure.astro';
+import { CHUNK_CARD, FACTS, QUESTION_FP } from '../../data/dreaming';
+interface Props { n?: number; at: 'day' | 'light' }
+const { n, at } = Astro.props;
+const night = at === 'light';
+
+type Row = { kind: 'chunk' | 'fact' | 'empty'; name?: string; text: string; search: number; note: number; qs: number; ticks: string[]; say: string };
+const rows: Row[] = [
+  {
+    kind: 'chunk', name: CHUNK_CARD, text: 'the whole note, lines 1 to 4 (three facts)',
+    search: 3, note: 0, qs: 3, ticks: night ? ['Light'] : [],
+    say: night
+      ? 'The chunk card from the day. Light did not add a note mark (its text is three facts, which matches no single fact), but it ticked it.'
+      : `Made by the first search. Three searches returned this chunk, so it has 3 search marks and 3 question fingerprints (${QUESTION_FP} and two more).`,
+  },
+  ...(night
+    ? FACTS.map((f): Row => ({ kind: 'fact', name: `memory:claim:${f.fp}`, text: f.text, search: 0, note: 1, qs: 0, ticks: ['Light'], say: `Made by Light tonight from the ${f.short} bullet. One note mark, no searches yet, and a Light tick.` }))
+    : [{ kind: 'empty', text: 'no fact cards yet: Light makes them tonight', search: 0, note: 0, qs: 0, ticks: [], say: 'Searches only make chunk cards. Fact cards come from Light, at night.' } as Row]),
+];
+const caption = night
+  ? 'The scorecard after Light: three new fact cards, and a Light tick on every card.'
+  : 'The scorecard at the end of the day: one chunk card holds every mark.';
+---
+<Figure n={n} caption={caption} strip="76px">
+  <div class:list={['sc', { day: !night }]}>
+    <div class="head" aria-hidden="true">
+      <span class="label">card</span>
+      <span class="label n">search marks</span>
+      <span class="label n later">note marks{!night && <i>tonight</i>}</span>
+      <span class="label n">questions</span>
+      <span class="label n later">ticks{!night && <i>tonight</i>}</span>
+    </div>
+    {rows.map((r) => (
+      <div class:list={['part', 'row', r.kind]} tabindex="0">
+        <span class="who">
+          {r.kind !== 'empty' && <span class="kind label">{r.kind} card</span>}
+          {r.name && <span class="mono nm">{r.name}</span>}
+          <span class="tx">{r.text}</span>
+        </span>
+        {r.kind === 'empty'
+          ? <span class="blank" aria-hidden="true"></span>
+          : <>
+              <span class="mono n" data-l="search marks">{r.search}</span>
+              <span class="mono n later" data-l="note marks">{night ? r.note : ''}</span>
+              <span class="mono n" data-l="questions">{r.qs}</span>
+              <span class="n later" data-l="ticks">{r.ticks.map((t) => <span class="tick">{t}</span>)}</span>
+            </>}
+        <span class="say"><span class="label">{r.kind === 'empty' ? 'Not yet' : `${r.kind} card`}</span>{r.say}</span>
+      </div>
+    ))}
+    <p class="foot">{night
+      ? 'Marks count toward Deep’s rules. Ticks only add a little to the score.'
+      : 'Three questions, three searches, one chunk returned each time, so every mark lands on one card.'}</p>
+  </div>
+</Figure>
+
+<style>
+  .sc { display: grid; gap: 6px; --cols: minmax(0, 1fr) 64px 64px 64px 72px; }
+  .head, .row { display: grid; grid-template-columns: var(--cols); align-items: center; column-gap: var(--space-2); }
+  .head { padding: 0 var(--space-3); }
+  .head .label { color: var(--ink-muted); line-height: 14px; }
+  .head i { display: block; font-style: normal; text-transform: none; letter-spacing: 0; color: var(--ink-faint); }
+  .n { text-align: center; }
+  .row { padding: 10px var(--space-3); background: var(--surface-raised); border: 1px solid var(--line); border-radius: var(--radius-md); }
+  .chunk { border-color: color-mix(in srgb, var(--running) 45%, var(--line)); background: var(--running-soft); }
+  .fact { border-color: color-mix(in srgb, var(--link) 35%, var(--line)); }
+  .empty { border-style: dashed; border-color: var(--line-strong); background: transparent; }
+  .empty .blank { grid-column: 2 / -1; }
+  .who { display: grid; gap: 1px; min-width: 0; }
+  .kind { font-size: 10px; line-height: 14px; }
+  .chunk .kind { color: var(--running); }
+  .fact .kind { color: var(--link); }
+  .nm { font-size: 12px; line-height: 17px; overflow-wrap: anywhere; }
+  .tx { font: 400 12.5px/18px var(--sans); color: var(--ink-muted); }
+  .empty .tx { font-style: italic; }
+  .row > .mono.n { font-size: 16px; line-height: 20px; font-weight: 500; }
+  .tick { display: inline-block; padding: 1px 6px; font: 500 11px/16px var(--mono); color: var(--running); border: 1px solid color-mix(in srgb, var(--running) 50%, var(--line)); border-radius: var(--radius-pill); }
+  .day .later { background: repeating-linear-gradient(135deg, var(--surface-sunken) 0 4px, transparent 4px 8px); border-radius: var(--radius-sm); align-self: stretch; }
+  .day .head .later { padding: 2px 0; }
+  .foot { margin-top: var(--space-1); font: 400 12px/18px var(--sans); color: var(--ink-muted); }
+
+  @media (max-width: 600px) {
+    .head { display: none; }
+    .row { grid-template-columns: repeat(2, minmax(0, 1fr)); row-gap: 6px; }
+    .who { grid-column: 1 / -1; }
+    .n { text-align: left; font-size: 14px !important; }
+    .n::before { content: attr(data-l) ': '; font: 400 12px/18px var(--sans); color: var(--ink-faint); }
+    .day .row .later { display: none; }
+    .empty .blank { display: none; }
+  }
+</style>

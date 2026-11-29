@@ -1,0 +1,76 @@
+---
+// Part 2, Deep: tonight's four cards against the three rules, checked in order.
+// A card that fails a rule is not checked against the next one.
+import Figure from './Figure.astro';
+import { CHUNK_CARD, FACTS, SCORE_TOTAL, FACT_SCORE_RANGE } from '../../data/dreaming';
+interface Props { n?: number }
+const { n } = Astro.props;
+
+type Cell = { state: 'pass' | 'fail' | 'unchecked'; text: string };
+const cards = [
+  {
+    kind: 'chunk', name: CHUNK_CARD, label: 'chunk card',
+    cells: [{ state: 'pass', text: '3 marks' }, { state: 'pass', text: '3 questions' }, { state: 'pass', text: SCORE_TOTAL.toFixed(3) }] as Cell[],
+    result: 'promoted', say: 'Passes all three rules, so its text is promoted. All three facts go with it.',
+  },
+  ...FACTS.map((f) => ({
+    kind: 'fact', name: `memory:claim:${f.fp}`, label: `fact card · ${f.short}`,
+    cells: [{ state: 'fail', text: '1 mark' }, { state: 'unchecked', text: 'not checked' }, { state: 'unchecked', text: 'not checked' }] as Cell[],
+    result: 'not promoted', say: `One note mark and no questions, so it stops at rule 1. Its score would be ${FACT_SCORE_RANGE}, but Deep never gets that far.`,
+  })),
+];
+const rules = ['at least 3 marks', 'at least 3 questions', 'score at least 0.75'];
+---
+<Figure n={n} caption="Tonight’s four cards against the three rules, checked in order." strip="76px">
+  <div class="rc">
+    <div class="head" aria-hidden="true">
+      <span class="label">card</span>
+      {rules.map((r, i) => <span class="label"><span class="ri mono">{i + 1}</span>{r}</span>)}
+      <span class="label">result</span>
+    </div>
+    {cards.map((c) => (
+      <div class:list={['part', 'row', c.kind]} tabindex="0">
+        <span class="who"><span class="kind label">{c.label}</span><span class="mono nm">{c.name}</span></span>
+        {c.cells.map((x, i) => (
+          <span class:list={['cell', x.state]} data-l={`rule ${i + 1}`}>
+            <span class="ic" aria-hidden="true">{x.state === 'pass' ? '✓' : x.state === 'fail' ? '✕' : '–'}</span>{x.text}
+          </span>
+        ))}
+        <span class:list={['res', c.result === 'promoted' ? 'pass' : 'fail']}>{c.result}</span>
+        <span class="say"><span class="label">{c.label}</span>{c.say}</span>
+      </div>
+    ))}
+  </div>
+</Figure>
+
+<style>
+  .rc { display: grid; gap: 6px; --cols: minmax(0, 1.5fr) repeat(3, minmax(0, 1fr)) 92px; }
+  .head, .row { display: grid; grid-template-columns: var(--cols); align-items: center; column-gap: var(--space-2); }
+  .head { padding: 0 var(--space-3); }
+  .head .label { color: var(--ink-muted); line-height: 14px; }
+  .ri { display: inline-grid; place-items: center; width: 15px; height: 15px; margin-right: 5px; font-size: 9px; line-height: 1; border-radius: 50%; background: var(--ink); color: var(--bg); vertical-align: 1px; }
+  .row { padding: 8px var(--space-3); background: var(--surface-raised); border: 1px solid var(--line); border-radius: var(--radius-md); }
+  .chunk { border-color: color-mix(in srgb, var(--signal) 45%, var(--line)); }
+  .who { display: grid; min-width: 0; }
+  .kind { font-size: 10px; line-height: 14px; }
+  .chunk .kind { color: var(--running); }
+  .fact .kind { color: var(--link); }
+  .nm { font-size: 11.5px; line-height: 16px; overflow-wrap: anywhere; }
+  .cell { display: flex; align-items: center; gap: 6px; padding: 4px 8px; font: 500 12.5px/18px var(--sans); border-radius: var(--radius-sm); }
+  .ic { font-size: 12px; }
+  .cell.pass { color: var(--signal); background: var(--signal-soft); }
+  .cell.fail { color: var(--regress); background: var(--regress-soft); }
+  .cell.unchecked { color: var(--ink-faint); border: 1px dashed var(--line-strong); font-weight: 400; }
+  .res { font: 600 12px/16px var(--sans); text-align: right; }
+  .res.pass { color: var(--signal); }
+  .res.fail { color: var(--ink-muted); }
+
+  @media (max-width: 640px) {
+    .head { display: none; }
+    .row { grid-template-columns: repeat(3, minmax(0, 1fr)); row-gap: 6px; }
+    .who { grid-column: 1 / -1; }
+    .cell { flex-direction: column; align-items: flex-start; gap: 0; }
+    .cell::before { content: attr(data-l); font: 500 10px/14px var(--mono); letter-spacing: 0.06em; text-transform: uppercase; opacity: 0.8; }
+    .res { grid-column: 1 / -1; text-align: left; }
+  }
+</style>

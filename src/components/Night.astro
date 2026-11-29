@@ -1,0 +1,51 @@
+---
+// A pure-pattern illustration: a printed night sky with a moon, stars and a low horizon, drawn from a
+// seed (the post's slug). The drawing logic lives in src/lib/night.ts and is shared with the link
+// preview image. Colours follow the theme.
+import { night, type NightVariant } from '../lib/night';
+import { filtersSvg } from '../lib/tiles';
+import { uid } from '../lib/uid';
+interface Props { variant?: Exclude<NightVariant, 'og'>; seed: string; label?: string }
+const { variant = 'card', seed, label = '' } = Astro.props;
+const s = night(variant, seed);
+const id = uid('nt');
+---
+<svg class="night" viewBox={`0 0 ${s.w} ${s.h}`} preserveAspectRatio="xMidYMid slice" role={label ? 'img' : undefined} aria-label={label || undefined} aria-hidden={label ? undefined : 'true'}>
+  <defs set:html={filtersSvg(id)} />
+  <rect class="ground" width={s.w} height={s.h} />
+  <g filter={`url(#${id}-wob)`}>
+    <path class="off" d={s.moon.d} transform="translate(1.5 1.5)" />
+    <path class="moon" d={s.moon.d} />
+    <path class="ground" d={s.moon.bite} />
+    {s.stars.map((t) => (
+      <>
+        {t.printed && <path class="off" d={t.d} transform="translate(1.5 1.5)" />}
+        <path class={`f-${t.tone}`} d={t.d} />
+      </>
+    ))}
+    <path class="hill" d={s.hill} />
+  </g>
+  <rect class="grain" width={s.w} height={s.h} filter={`url(#${id}-grain)`} />
+</svg>
+
+<style>
+  .night {
+    --nt-ground: #22305a; --nt-hill: #18213f; --nt-ink: #0b0f1a; --nt-moon: #f3dca2; --nt-star: #f1e9d6; --nt-amber: #e3a64d; --nt-pink: #e3a3b3;
+    width: 100%; height: 100%; display: block;
+  }
+  .ground { fill: var(--nt-ground); }
+  .hill { fill: var(--nt-hill); }
+  .off { fill: none; stroke: var(--nt-ink); stroke-width: 1.1; }
+  .moon { fill: var(--nt-moon); }
+  .f-star { fill: var(--nt-star); } .f-amber { fill: var(--nt-amber); } .f-pink { fill: var(--nt-pink); }
+  .grain { fill: var(--nt-ink); opacity: 0.35; }
+
+  :global(:root[data-theme='dark']) .night {
+    --nt-ground: #121829; --nt-hill: #0b0f1b; --nt-ink: #05070c; --nt-moon: #cdb27a; --nt-star: #cfc6b0; --nt-amber: #b98638; --nt-pink: #b87689;
+  }
+  @media (prefers-color-scheme: dark) {
+    :global(:root:not([data-theme='light'])) .night {
+      --nt-ground: #121829; --nt-hill: #0b0f1b; --nt-ink: #05070c; --nt-moon: #cdb27a; --nt-star: #cfc6b0; --nt-amber: #b98638; --nt-pink: #b87689;
+    }
+  }
+</style>

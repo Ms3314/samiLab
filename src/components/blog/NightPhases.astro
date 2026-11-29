@@ -1,0 +1,60 @@
+---
+// Part 2, the overview: the night job's three phases, always in this order, and only Deep writes to MEMORY.md.
+import Figure from './Figure.astro';
+import Glyph from './Glyph.astro';
+interface Props { n?: number }
+const { n } = Astro.props;
+
+const phases = [
+  { name: 'Light', verb: 'collects', does: 'reads the notes, makes fact cards, ticks recent cards', say: 'Phase 1. It reads the recent daily notes and chats, turns each fact into a card, and gives a tick to every card used in the last 2 days.' },
+  { name: 'REM', verb: 'reflects', does: 'writes the dream diary, ticks cards it is sure about', say: 'Phase 2. It looks back over the last 7 days, writes themes into the dream diary for you, and ticks the cards it is sure about.' },
+  { name: 'Deep', verb: 'decides', does: 'scores every card, applies three rules', say: 'Phase 3. It scores every card and promotes the ones that pass three rules. The only phase that writes to MEMORY.md.' },
+];
+---
+<Figure n={n} caption="The night job in three phases, always in this order. Only Deep writes to MEMORY.md." strip="76px">
+  <div class="night">
+    <p class="when label"><Glyph name="moon" size={16} /> every night · 3 AM</p>
+    <div class="row">
+      {phases.map((p, i) => (
+        <>
+          <div class:list={['part', 'phase', { deep: p.name === 'Deep' }]} tabindex="0">
+            <span class="no mono">{i + 1}</span>
+            <span class="nm">{p.name}</span>
+            <span class="vb">{p.verb}</span>
+            <span class="dz">{p.does}</span>
+            <span class="say"><span class="label">{p.name} {p.verb}</span>{p.say}</span>
+          </div>
+          <svg class="arr" viewBox="0 0 24 12" aria-hidden="true"><path d="M1 6h18" /><path d="M14 1.5 20 6l-6 4.5" /></svg>
+        </>
+      ))}
+      <div class="part mem" tabindex="0">
+        <span class="label">long-term</span>
+        <span class="mono f">MEMORY.md</span>
+        <span class="dz">the cards that pass</span>
+        <span class="say"><span class="label">Promoted</span>Writing a card’s text into MEMORY.md is called promoting it.</span>
+      </div>
+    </div>
+  </div>
+</Figure>
+
+<style>
+  .night { display: grid; gap: var(--space-3); }
+  .when { display: flex; align-items: center; gap: 6px; color: var(--ink-muted); }
+  .row { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr) auto) minmax(0, 0.9fr); align-items: stretch; gap: var(--space-2); }
+  .phase, .mem { display: grid; align-content: start; gap: 2px; padding: var(--space-3); border: 1px solid var(--line); border-radius: var(--radius-md); background: var(--surface-raised); }
+  .no { width: 18px; height: 18px; display: grid; place-items: center; font-size: 10px; line-height: 1; border-radius: 50%; background: var(--ink); color: var(--bg); margin-bottom: 4px; }
+  .nm { font: 600 15px/20px var(--sans); }
+  .vb { font: 400 13px/18px var(--serif); font-style: italic; color: var(--ink-muted); }
+  .dz { margin-top: 4px; font: 400 12px/17px var(--sans); color: var(--ink-muted); }
+  .deep { border-color: color-mix(in srgb, var(--link) 40%, var(--line)); }
+  .deep .no { background: var(--link); }
+  .mem { border-color: color-mix(in srgb, var(--signal) 45%, var(--line)); background: var(--signal-soft); }
+  .mem .label { color: var(--signal); }
+  .f { font-size: 13px; line-height: 18px; }
+  .arr { width: 18px; height: 10px; align-self: center; fill: none; stroke: var(--ink-muted); stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+
+  @media (max-width: 640px) {
+    .row { grid-template-columns: 1fr; }
+    .arr { justify-self: center; transform: rotate(90deg); }
+  }
+</style>

@@ -1,0 +1,44 @@
+---
+// A link to another post that shows a small preview card on hover or keyboard focus:
+// the post's picture, title and description. Pointer devices only: on touch, a tap just follows the link.
+//   <PostLink slug="openclaw-memory-architecture">previous blog</PostLink>
+import { getEntry } from 'astro:content';
+import Tiles from '../Tiles.astro';
+import Night from '../Night.astro';
+import { postUrl } from '../../lib/posts';
+interface Props { slug: string }
+const { slug } = Astro.props;
+const post = await getEntry('posts', slug);
+if (!post) throw new Error(`<PostLink> found no post with slug "${slug}"`);
+const d = post.data;
+---
+<a class="plink" href={postUrl(post)}><slot>{d.title}</slot><span class="card" role="tooltip" aria-hidden="true">
+  {(d.pattern === 'tiles' || d.pattern === 'night') && (
+    <span class="thumb">{d.pattern === 'tiles' ? <Tiles variant="card" seed={post.id} /> : <Night variant="card" seed={post.id} />}</span>
+  )}
+  <span class="kind">Blog · {d.date.toISOString().slice(0, 10)}</span>
+  <span class="t">{d.title}</span>
+  {d.description && <span class="d">{d.description.length > 120 ? d.description.slice(0, 117) + '…' : d.description}</span>}
+</span></a>
+
+<style>
+  .plink { position: relative; }
+  .card {
+    position: absolute; z-index: 30; left: 50%; bottom: calc(100% + 10px);
+    transform: translate(-50%, 4px);
+    width: 280px; display: grid; gap: 4px; padding: 8px 8px 12px;
+    background: var(--surface-raised); color: var(--ink);
+    border: 1px solid var(--line-strong); border-radius: var(--radius-md); box-shadow: var(--shadow-pop);
+    font: 400 13px/19px var(--sans); text-align: left; text-decoration: none; letter-spacing: 0;
+    opacity: 0; visibility: hidden; pointer-events: none;
+    transition: opacity 120ms, transform 120ms, visibility 0s 120ms;
+  }
+  .thumb { display: block; aspect-ratio: 5 / 3; border-radius: var(--radius-sm); overflow: hidden; border: 1px solid var(--line); margin-bottom: 4px; }
+  .kind { padding: 0 4px; font: 500 11px/16px var(--mono); letter-spacing: 0.08em; text-transform: uppercase; color: var(--link); }
+  .t { padding: 0 4px; font: 500 14px/20px var(--sans); }
+  .d { padding: 0 4px; color: var(--ink-muted); font-size: 12.5px; line-height: 18px; }
+  @media (hover: hover) {
+    .plink:hover .card, .plink:focus-visible .card { opacity: 1; visibility: visible; transform: translate(-50%, 0); transition-delay: 0s; }
+  }
+  @media (hover: none) { .card { display: none; } }
+</style>

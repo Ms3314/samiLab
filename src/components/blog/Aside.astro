@@ -1,0 +1,78 @@
+---
+// A small "!" badge placed inline in a sentence. Hover or focus shows a short note,
+// and clicking jumps to the section that covers it.
+//   <Aside to="scenario-2-when-facts-and-chunks-overlap" label="Scenario 2">There is one more check at this step.</Aside>
+import { uid } from '../../lib/uid';
+interface Props { to: string; label?: string }
+const { to, label = 'More later' } = Astro.props;
+const id = uid('aside');
+---
+<a class="aside" href={`#${to}`} aria-describedby={id} aria-label={`${label}: jump to that section`}><span class="bang" aria-hidden="true">!</span><span class="tip" role="tooltip" id={id}><span class="name">{label}</span><slot /><span class="go">Click to jump there →</span></span></a>
+
+<style>
+  .aside { position: relative; display: inline-block; vertical-align: 1px; margin: 0 2px; text-decoration: none; cursor: pointer; }
+  .bang {
+    display: inline-grid; place-items: center; width: 16px; height: 16px; border-radius: 50%;
+    font: 600 10px/1 var(--mono); color: var(--link); background: color-mix(in srgb, var(--link) 14%, transparent);
+    border: 1px solid color-mix(in srgb, var(--link) 45%, transparent); transition: background 150ms, color 150ms;
+  }
+  .aside:hover .bang, .aside:focus-visible .bang { background: var(--link); color: var(--bg); }
+  .aside:focus-visible { outline: 2px solid var(--focus); outline-offset: 3px; border-radius: 50%; }
+
+  .tip {
+    position: absolute; z-index: 30; left: 50%; bottom: calc(100% + 10px);
+    transform: translate(-50%, 4px);
+    width: max-content; max-width: min(280px, 78vw);
+    display: grid; gap: 2px; padding: 10px 12px;
+    background: var(--surface-raised); color: var(--ink);
+    border: 1px solid var(--line-strong); border-radius: var(--radius-md); box-shadow: var(--shadow-pop);
+    font: 400 13px/19px var(--sans); text-align: left; letter-spacing: 0;
+    opacity: 0; visibility: hidden; pointer-events: none;
+    transition: opacity 120ms, transform 120ms, visibility 0s 120ms;
+  }
+  .name { font: 500 11px/16px var(--mono); letter-spacing: 0.08em; text-transform: uppercase; color: var(--link); }
+  .go { margin-top: 2px; font: 500 12px/16px var(--sans); color: var(--ink-muted); }
+  .aside:hover .tip, .aside:focus-visible .tip { opacity: 1; visibility: visible; transform: translate(-50%, 0); transition-delay: 0s; }
+
+  .aside.used .tip { opacity: 0; visibility: hidden; transition: none; }
+
+  @media (max-width: 960px) {
+    .tip { position: fixed; left: var(--gutter); right: var(--gutter); bottom: var(--gutter); width: auto; max-width: none; transform: translateY(6px); }
+    .aside:hover .tip, .aside:focus-visible .tip { transform: none; }
+  }
+</style>
+
+<style is:global>
+  .jump-hit { background: color-mix(in srgb, var(--link) 22%, transparent); box-shadow: -12px 0 0 color-mix(in srgb, var(--link) 22%, transparent), 12px 0 0 color-mix(in srgb, var(--link) 22%, transparent); border-radius: var(--radius-sm); transition: background 900ms, box-shadow 900ms; }
+  .jump-hit.jump-fade { background: transparent; box-shadow: 0 0 0 transparent; }
+</style>
+
+<script>
+  // On arriving from a badge, highlight the heading and the paragraphs that explain it, then fade.
+  const timers = new Map<Element, number[]>();
+  function hit(id: string) {
+    const h = document.getElementById(id);
+    if (!h) return;
+    const els: Element[] = [h];
+    let n = h.nextElementSibling;
+    while (n && els.length < 4 && !/^H[1-6]$/.test(n.tagName)) { els.push(n); n = n.nextElementSibling; }
+    els.forEach((e) => {
+      timers.get(e)?.forEach(clearTimeout);
+      e.classList.remove('jump-fade');
+      e.classList.add('jump-hit');
+      timers.set(e, [
+        window.setTimeout(() => e.classList.add('jump-fade'), 3000),
+        window.setTimeout(() => e.classList.remove('jump-hit', 'jump-fade'), 4100),
+      ]);
+    });
+  }
+  document.addEventListener('click', (e) => {
+    const a = (e.target as Element).closest?.('a.aside');
+    if (!a) return;
+    // Hide the card once clicked, until the pointer leaves, so it does not hang over the new spot.
+    a.classList.add('used');
+    a.addEventListener('mouseleave', () => a.classList.remove('used'), { once: true });
+    (a as HTMLElement).blur();
+    hit(a.getAttribute('href')!.slice(1));
+  });
+</script>

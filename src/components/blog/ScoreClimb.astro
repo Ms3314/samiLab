@@ -1,0 +1,128 @@
+---
+// Part 2, Deep: the chunk card's score climbing toward 0.75, part by part. The six parts stop short,
+// the two ticks carry it over. A switch takes the REM tick away, to show the pass is thin.
+// The bar fills when it scrolls into view; with reduced motion it is simply full.
+import Figure from './Figure.astro';
+import { SCORE_PARTS, SCORE_TICKS, PASS_SCORE, SCORE_SIX, SCORE_TOTAL, SCORE_NO_REM } from '../../data/dreaming';
+import { uid } from '../../lib/uid';
+interface Props { n?: number }
+const { n } = Astro.props;
+const id = uid('rem');
+const f3 = (x: number) => x.toFixed(3);
+const pct = (x: number) => `${(x * 100).toFixed(1)}%`;
+const segs = [...SCORE_PARTS.map((p) => ({ ...p, tick: false })), ...SCORE_TICKS.map((t) => ({ ...t, tick: true }))];
+---
+<Figure n={n} caption="The chunk card’s score tonight. The six parts alone fall short of 0.75; the two ticks carry it over." strip="76px">
+  <div class="climb" data-climb>
+    <div class="top">
+      <p class="tot"><span class="label">score</span> <span class="mono num" data-on={f3(SCORE_TOTAL)} data-off={f3(SCORE_NO_REM)}>{f3(SCORE_TOTAL)}</span></p>
+      <p class="verdict"><span class="pass">passes 0.75</span><span class="fail">short of 0.75</span></p>
+    </div>
+
+    <div class="track" style={`--line-at: ${pct(PASS_SCORE)}`}>
+      <div class="bar">
+        {segs.map((s, i) => (
+          <div class:list={['part', 'seg', s.key, { tick: s.tick }]} tabindex="0" style={`--w: ${pct(s.value)}; --i: ${i}`}>
+            <span class="say"><span class="label">{s.name} · +{f3(s.value)}</span>{s.say} Most it can add: {s.max.toFixed(2)}.</span>
+          </div>
+        ))}
+      </div>
+      <div class="pass-line" aria-hidden="true"><span class="mono">0.75</span></div>
+    </div>
+
+    <ol class="legend">
+      {segs.map((s) => (
+        <li class:list={[s.key, { tick: s.tick }]}><i></i><span>{s.name}</span><span class="mono v">+{f3(s.value)}</span></li>
+      ))}
+    </ol>
+
+    <div class="sums">
+      <p><span class="label">six parts</span> <span class="mono">{f3(SCORE_SIX)}</span> <span class="dim">under the line</span></p>
+      <p><span class="label">ticks</span> <span class="mono" data-on={`+${f3(SCORE_TICKS[0].value + SCORE_TICKS[1].value)}`} data-off={`+${f3(SCORE_TICKS[0].value)}`}>+{f3(SCORE_TICKS[0].value + SCORE_TICKS[1].value)}</span></p>
+    </div>
+
+    <label class="switch" for={id}>
+      <input type="checkbox" id={id} checked data-rem />
+      <span class="knob" aria-hidden="true"></span>
+      <span>REM tick <span class="dim">(switch it off to see what REM was worth)</span></span>
+    </label>
+  </div>
+</Figure>
+
+<script>
+  const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
+  document.querySelectorAll<HTMLElement>('[data-climb]').forEach((el) => {
+    const set = (on: boolean) => {
+      el.classList.toggle('no-rem', !on);
+      el.querySelectorAll<HTMLElement>('[data-on]').forEach((t) => { t.textContent = (on ? t.dataset.on : t.dataset.off) ?? ''; });
+    };
+    el.querySelector<HTMLInputElement>('[data-rem]')?.addEventListener('change', (e) => set((e.target as HTMLInputElement).checked));
+    if (reduce || !('IntersectionObserver' in window)) { el.classList.add('go'); return; }
+    el.classList.add('armed');
+    const io = new IntersectionObserver((es) => {
+      if (es.some((x) => x.isIntersecting)) { el.classList.add('go'); io.disconnect(); }
+    }, { threshold: 0.5 });
+    io.observe(el);
+  });
+</script>
+
+<style>
+  .climb {
+    display: grid; gap: var(--space-3);
+    --c-match: var(--link); --c-often: color-mix(in srgb, var(--link) 70%, var(--bg)); --c-questions: color-mix(in srgb, var(--link) 48%, var(--bg));
+    --c-recent: var(--signal); --c-days: color-mix(in srgb, var(--signal) 55%, var(--bg)); --c-topics: var(--ink-faint);
+    --c-light: var(--running); --c-rem: color-mix(in srgb, var(--running) 60%, var(--regress));
+  }
+  .top { display: flex; align-items: baseline; justify-content: space-between; gap: var(--space-3); }
+  .tot { display: flex; align-items: baseline; gap: var(--space-2); }
+  .num { font-size: 28px; line-height: 32px; font-weight: 500; color: var(--signal); transition: color 200ms; }
+  .verdict { font: 500 13px/18px var(--sans); }
+  .pass { color: var(--signal); }
+  .fail { display: none; color: var(--regress); }
+  .no-rem .num { color: var(--regress); }
+  .no-rem .pass { display: none; }
+  .no-rem .fail { display: inline; }
+
+  /* The track: the bar and the 0.75 line share one grid cell, so nothing here is positioned. */
+  .track { display: grid; padding-bottom: 22px; }
+  .bar, .pass-line { grid-area: 1 / 1; }
+  .bar { display: flex; height: 40px; background: var(--surface-raised); border: 1px solid var(--line); border-radius: var(--radius-md); overflow: hidden; }
+  .seg { width: var(--w); flex: none; background: var(--c); border-right: 1px solid var(--bg); }
+  .seg.tick { background: repeating-linear-gradient(135deg, var(--c) 0 5px, color-mix(in srgb, var(--c) 70%, var(--bg)) 5px 10px); }
+  .match { --c: var(--c-match); } .often { --c: var(--c-often); } .questions { --c: var(--c-questions); }
+  .recent { --c: var(--c-recent); } .days { --c: var(--c-days); } .topics { --c: var(--c-topics); }
+  .light { --c: var(--c-light); } .rem { --c: var(--c-rem); }
+  .stage :global(.seg.part:hover), .stage :global(.seg.part:focus) { box-shadow: inset 0 0 0 2px var(--ink); border-color: var(--bg); }
+
+  .armed .seg { width: 0; transition: width 500ms cubic-bezier(.2, .7, .2, 1) calc(var(--i) * 220ms); }
+  .armed.go .seg { width: var(--w); }
+  .no-rem .seg.rem { width: 0 !important; transition: width 300ms; border-right: 0; }
+
+  .pass-line { pointer-events: none; margin-left: var(--line-at); width: 0; height: calc(100% + 22px); border-left: 2px dashed var(--ink); display: flex; align-items: flex-end; }
+  .pass-line span { transform: translateX(-50%); font-size: 11px; line-height: 14px; color: var(--ink); background: var(--surface-sunken); padding: 0 4px; }
+
+  .legend { list-style: none; padding: 0; margin: 0; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 4px var(--space-4); }
+  .legend li { display: grid; grid-template-columns: 10px minmax(0, 1fr) auto; align-items: center; gap: var(--space-2); font: 400 13px/19px var(--sans); }
+  .legend i { width: 10px; height: 10px; border-radius: 2px; background: var(--c); }
+  .legend .tick i { background: repeating-linear-gradient(135deg, var(--c) 0 2px, transparent 2px 4px); border: 1px solid var(--c); }
+  .legend .v { font-size: 12px; color: var(--ink-muted); }
+  .no-rem .legend .rem { opacity: 0.4; text-decoration: line-through; }
+
+  .sums { display: flex; flex-wrap: wrap; gap: var(--space-2) var(--space-6); font: 400 13px/19px var(--sans); }
+  .sums p { display: flex; align-items: baseline; gap: 6px; }
+  .dim { color: var(--ink-muted); }
+
+  .switch { display: inline-flex; align-items: center; gap: var(--space-2); font: 500 13px/19px var(--sans); cursor: pointer; justify-self: start; }
+  .switch input { position: absolute; opacity: 0; width: 1px; height: 1px; }
+  .knob { width: 34px; height: 20px; flex: none; border-radius: var(--radius-pill); background: var(--line-strong); display: flex; align-items: center; padding: 2px; transition: background 150ms; }
+  .knob::after { content: ''; width: 16px; height: 16px; border-radius: 50%; background: var(--bg); transition: transform 150ms; }
+  .switch input:checked + .knob { background: var(--signal); }
+  .switch input:checked + .knob::after { transform: translateX(14px); }
+  .switch input:focus-visible + .knob { outline: 2px solid var(--focus); outline-offset: 2px; }
+
+  @media (max-width: 520px) {
+    .legend { grid-template-columns: 1fr; }
+    .num { font-size: 24px; }
+  }
+  @media (prefers-reduced-motion: reduce) { .seg, .knob, .knob::after { transition: none !important; } }
+</style>
