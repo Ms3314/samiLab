@@ -12,6 +12,8 @@ pattern: night
 
 This is the follow-up to my <PostLink slug="openclaw-memory-architecture">previous blog</PostLink> on how memory works in OpenClaw. If you don't understand memory, this one will be a little harder to follow, but I have tried to make it as beginner-friendly as possible.
 
+Checked against OpenClaw commit `15e5f75`. The code behind the night job lives in `extensions/memory-core/src/memory/` (for example `mmr.ts`, the variety filter).
+
 <Callout label="Tip">Dotted words and parts of the figures explain themselves when you hover or tap them.</Callout>
 
 ## Why dreaming matters
@@ -36,11 +38,11 @@ Three kinds of things get through.
 
 ## It all happens at night
 
-The job runs once a night, in three steps, always in this order: **Light, REM and Deep** <br/> Light collects , REM reflects , Deep decides <br/> <br/>  Only Deep can write to `MEMORY.md` <br/>  Writing something into it is called **promoting** it
+The job runs once a night, in three steps, always in this order: **Light, REM and Deep** <br/> Light collects , REM reflects , Deep decides <br/> <br/>  At night, only Deep can write to `MEMORY.md` <br/>  Writing something into it is called **promoting** it
 
 <NightPhases n={1} />
 
-<Callout label="Heads up">We will be running through this blog with an example so that you visualize better, and we divide it into scenarios so that it's easier to understand. First we go through the basic fundamentals of how the dreaming process works, and later we explore some caveats in it.</Callout>
+<Callout label="Heads up">We will be running through this post with an example so that you visualize better, and we divide it into scenarios so that it's easier to understand. First we go through the basic fundamentals of how the dreaming process works, and later we explore some caveats in it.</Callout>
 
 Scenario 1 follows one fact through a day and a night Our example fact is "Sam uses pnpm instead of npm" By the end you will know why some facts reach `MEMORY.md` and some do not
 
@@ -74,7 +76,7 @@ Here is what happens for the first question:
 3. It looks for an existing card for this chunk and finds none yet , because nothing has been stored so far <Aside to="a-chunk-that-is-exactly-one-fact" label="Scenario 2">There is one more check at this step, which we go through in Scenario 2.</Aside>
 4. So a card is made for the chunk named after the lines it spans : `memory:memory/2026-11-21.md:1:4` is the **chunk card**. It gets one **search mark** whose count says a search returned this card , and it stores the question fingerprint so that it can count different questions that retrieved this card
 
-The second question returns the same chunk , OpenClaw finds the same card by its lines and adds another search mark and another question fingerprint to it , So does the third and Both fingerprints are kept on the card. Light uses the chunk one tonight.
+The second question returns the same chunk , OpenClaw finds the same card by its lines and adds another search mark and another question fingerprint to it. So does the third. Both fingerprints are kept on the card. Light uses the chunk one tonight.
 
 <Know title="Is anything else written down?">
 
@@ -196,7 +198,7 @@ Tonight Deep checks all four cards. The chunk card passes. It has 3 marks and 3 
 Notice what this means: a fact that shares a chunk with others is promoted with them or not at all. <Aside to="a-chunk-that-is-exactly-one-fact" label="Scenario 2">The one exception is a note that is a single plain line. Scenario 2 covers it.</Aside>
 
 - Search marks land on the chunk card, because a search returns a whole chunk. Each fact card only gets its one note mark and no questions, so in almost every case it cannot reach 3 marks on its own, however often you ask about it.
-- So only the chunk card can pass. If it does, the text written into `MEMORY.md` is the text of the whole chunk, so all three facts go in together, even the two nobody asked about. In our example, "Sam prefers TypeScript" and "Sam maintains a research diary" are promoted along with the pnpm fact.
+- So only the chunk card can pass. If it does, the text written into `MEMORY.md` is the text of the whole chunk, so all three facts are expected to go in together, even the two nobody asked about. In our example, "Sam prefers TypeScript" and "Sam maintains a research diary" are promoted along with the pnpm fact.
 - If the chunk card fails, none of the three get in, because the fact cards stop at rule 1.
 
 
@@ -213,8 +215,6 @@ Passing is not the end. Next:
 > Deep never asks which fact the question was about . It only asks which card got the mark <Aside to="a-long-note-cut-into-several-chunks" label="Scenario 2">Scenario 2 shows what this means when chunks overlap.</Aside>
 
 ## Scenario 2: when facts and chunks overlap
-
-so basically we need to tune this down to , maybe sometimes this can happen u see
 
 In Scenario 1 one chunk held three facts, so the chunk card and the fact cards never met. Notes are not always like that. Here are two cases where facts and chunks line up differently.
 
