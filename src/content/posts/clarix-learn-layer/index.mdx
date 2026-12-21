@@ -1,0 +1,118 @@
+---
+title: "Clarix Learn Layer: Routing Before Retrieval"
+date: 2026-12-10
+description: "Does an AI tutor need to search its notes for every message? I built a small router using decision models to help Clarix decide when to search and which files to look at. Here's how it works and how I tested it."
+tags: [clarix, rag, evals, routing, architecture]
+draft: false
+featured: false
+art: clarix
+---
+
+import RouterNodes from './RouterNodes.astro';
+import OneRequestDiagram from './OneRequestDiagram.astro';
+import Results from './Results.astro';
+import ModelAnimation from './ModelAnimation.astro';
+
+{/* Numbers come from Clarix context/router-journey.md and evals/results/ on branch feat/retrieval-router (test split run 2026-12-10, router3_test_typesafe_jev-1.14). The router is built and evaluated offline: not merged, not live. Shadow mode comes first. */}
+
+[Clarix](/projects/clarix) is an AI study tutor I've been building for individual learners and educational institutions.
+
+Until now, every student message triggered a <Gloss k="vectorSearch">vector search</Gloss> over the classroom's notes. But does every message really need one? If a student says "thanks" or asks the tutor to "make it shorter", searching the notes again takes extra time and costs money. And if a student asks about unit 3, why search the entire classroom?
+
+I wanted the tutor to be smarter about when and where it searches. Does it need to look through the notes at all? If it does, which files should it look at?
+
+I built a small router to make that decision before the tutor answers. This post covers how it works and how I tested it.
+
+## What it decides
+
+For each student message, the router picks one of three routes.
+
+<Brief>
+<Item term="Skip retrieval">The conversation has enough context, so the tutor answers directly without searching the notes.</Item>
+<Item term="Search all notes">The tutor searches across the entire classroom's material.</Item>
+<Item term="Search named files">The student refers to specific files ("DBMS unit 3", "the 2024 paper"). The tutor searches only those files, up to three.</Item>
+</Brief>
+
+I'd rather run an extra search than risk leaving out information the student needs. Searching unnecessarily adds a little time and cost, while skipping retrieval or searching the wrong files could affect the quality of the answer. So knowing when to skip retrieval is extremely important.
+
+This is why I set a high threshold for skipping retrieval (90%). **Whenever the router is unsure, it defaults to searching all notes.**
+
+## How it works
+
+**Decision model**
+
+A [decision model](https://openrouter.ai/docs/api/reference/decisions) takes a question and a set of possible answers, then assigns a probability to each one.
+
+For example, if we give it three answers to a question and ask which is better, it might return 96% for A, 3% for B and 1% for C.
+
+A regular LLM generates text one token at a time. A decision model can return the probabilities directly, making it particularly useful for tasks where we need to make a quick decision. Since it doesn't have to generate a text response, it can also be cheaper to run. Models such as [Jev](https://openrouter.ai/typesafe/jev-1.14) and [Clef](https://openrouter.ai/cloudflare/clef) charge for the input tokens only.
+
+This fits our router perfectly. We already know the three possible routes. We just need a model that can tell us which one to take.
+
+<ModelAnimation n={1} kind="decision" />
+
+<ModelAnimation n={2} kind="generation" />
+
+### How the Clarix router works
+
+I use Jev 1.14 as the decision model for the router and keep the version fixed, since a different version might return different probabilities. The interesting part is that a student message can require two separate decisions. First, we need to decide whether to search the notes at all. Then, if the student has referred to specific files, we need to figure out which ones.
+
+**Call 1 decides what to search.** Jev sees the student's message, the recent conversation and a list of the classroom's files. It returns a probability for each of our three routes. If the probability of skipping retrieval is at least 90%, the tutor answers directly. If the probability of searching named files is at least 60%, we move on to a second call. Otherwise, we search all the notes.
+
+**Call 2 decides which files to search.** Imagine a student asks, "Use unit 3 and the 2024 paper." Clarix fetches the classroom's available files from its database, currently listing up to 40 indexed files. Jev receives these file names and their short summaries, along with the student's message and recent conversation. In a single request, it answers a separate yes/no question for every listed file. Jev returns the probability of a yes in a field called `noul`.
+
+The router then sorts the files by their yes probability, discards any below 50%, and keeps up to the three highest-scoring files. So if only two files pass the cutoff, we search just those two. The tutor searches the chosen files for relevant passages and uses them to answer the student.
+
+<RouterNodes n={3} caption="The two decisions made by the router. The second call runs only when the first identifies a request for specific files. Hover or tap a box to explore each part." />
+
+There are also a few cases where we can decide what to do without calling Jev. For example, a simple "thanks" can skip retrieval immediately, while the first study question in a new conversation triggers a search. These rules save us the cost of calling the decision model. Clarix also has a separate feature where students can highlight a passage in a PDF and ask a question about it. That follows its own flow and goes straight to retrieval.
+
+If the model is unsure, no files pass the cutoff, or a model call fails, the tutor searches the entire classroom.
+
+### Why I use a separate question for each file
+
+I first tried asking the model a single question: "Which file is the student asking about?" But what happens when a student wants to compare two chapters? The probabilities of the options in a single choice question share 100%, so two relevant files compete for the same probability. Neither might pass the cutoff.
+
+Instead, I send one yes/no question per file in the same request. Each file receives its own probability, so both can score highly and be included in the search.
+
+<OneRequestDiagram n={4} caption="Same message, two designs. Bar lengths are schematic, not measured." />
+
+The model sees file *names plus a short summary* of each file. The summary is at most 30 words and is made once at upload from the first three pages. The model never sees file contents. Whole files would be slow and costly, and a name like "Notes.pdf" says nothing.
+
+One thought I had while working on this was to search over the file names and summaries first, then send only the most relevant files to Jev. This is something I haven't tested yet, and I think it could be a further optimization. But one thing that concerns me is the additional search time. Hmm, let's see.
+
+## How I tested it
+
+I designed and ran the evals. The answer key has **388 messages** across four courses: operating systems, DBMS, computer networks and compiler design. Each message is labelled skip, search or scoped, and comes with the class file list.
+
+I did not want to trust my own hand labels, so I asked **two LLM judges** ([gpt-oss-120b](https://openrouter.ai/openai/gpt-oss-120b) and [nemotron-3-super](https://openrouter.ai/nvidia/nemotron-3-super-120b-a12b)) to label every message from a written rubric. They gave the same label on 82% of messages (kappa 0.64), and both agreed on 282 of them. In 85 cases, one of the judges agreed with my original label, so I kept it. I left out the remaining 21 because the correct route was unclear.
+
+I then split the messages into two sets. The **dev set** is what I tuned the router on, and the model comparisons below come from it. The **test set** I ran only **once**, with every setting frozen, to get the final number.
+
+### Choosing the model
+
+I started with [Clef-flash](https://openrouter.ai/cloudflare/clef-flash) and compared it with Jev on the same 175 dev cases. Clef-flash rarely skipped retrieval. Jev skipped most of the messages that didn't need a search and was faster, although it made a few wrong skips. So I chose Jev and continued tuning the router on the dev set.
+
+After adding the separate file-selection call, I fixed a couple of issues that the evals caught and settled on the three probability thresholds. With the settings fixed, I ran Jev on 214 held-out messages. The result was encouraging, and I wanted to see how two bigger decision models, [Clef (27B)](https://openrouter.ai/cloudflare/clef) and [Clef 2](https://openrouter.ai/cloudflare/clef-2), would compare.
+
+Before getting into the results, here's what each model cost on [OpenRouter](https://openrouter.ai/models) on 2026-12-15. All four charge for input tokens only.
+
+<Results n={5} kind="pricing" caption="Input price per million tokens and context window, as listed on OpenRouter on 2026-12-15." />
+
+Jev has by far the largest context window, 262K tokens against 24.6K to 65.5K for the others. Clef-flash is also said to read only about the first 2K tokens. Our early router calls were only about 450 tokens each, so context size is unlikely to explain Jev's better results.
+
+Both bigger models cost about 4.6x and 5.7x more per token than Jev. Running the 224-message test split cost $0.042 for Clef and $0.045 for Clef 2, around 190k input tokens each. At 1,000 tokens per request, a million such requests would cost about $42 with Jev and $240 with Clef 2.
+
+Here are the results from the initial comparison, the tuned two-call router and the three held-out tests, all in one table.
+
+<Results n={6} kind="performance" caption="Early dev results used the original labels and thresholds. The later test runs used frozen thresholds. Jev's saved test has 214 cases and the Clef models ran on an expanded set of 224, so the held-out comparisons are approximate. A dash means that metric was unavailable for the early one-call runs." />
+
+Clef (27B) was good at identifying scoped requests and made no wrong skips. It did send 13 messages that could have skipped retrieval to search instead, and it was slower than Jev. Clef 2 was worse on follow-ups, small talk and scoped-description messages, and it made two wrong skips.
+
+### The held-out test
+
+On 214 test messages Jev got **94.4% route accuracy** and **0 wrong skips**. It routed **12 of 12** multi-file messages to exactly the right files. The median time was 536 ms for the first call and 522 ms for the second call, which only runs when specific files are requested.
+
+I kept the thresholds fixed for the held-out test (90% to skip retrieval, 60% for named files, and 50% per file, keeping at most three).
+
+Given these results, I chose **Jev 1.14** for the Clarix router. It gave us a good balance of cost, speed and routing accuracy.

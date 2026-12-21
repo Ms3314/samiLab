@@ -1,0 +1,124 @@
+---
+// Combined pricing and performance figures for the Learn-layer post.
+import Figure from '../../../components/blog/Figure.astro';
+import Gloss from '../../../components/blog/Gloss.astro';
+import type { GlossKey } from '../../../data/glossary';
+interface Props { n?: number; kind: 'pricing' | 'performance'; caption: string }
+const { n, kind, caption } = Astro.props;
+type Column = { name: string; gloss?: GlossKey };
+type Row = { cells: string[]; selected?: boolean };
+const tables: Record<Props['kind'], { head: Column[]; rows: Row[] }> = {
+  pricing: {
+    head: [
+      { name: 'Model' },
+      { name: 'Input $/1M', gloss: 'inputPrice' },
+      { name: 'Context window', gloss: 'contextWindow' },
+      { name: 'Compared with Jev', gloss: 'relativeInputPrice' },
+    ],
+    rows: [
+      { cells: ['Clef-flash (9B)', '$0.038', '24.6K tokens', '0.9×'] },
+      { cells: ['Jev 1.14', '$0.042', '262K tokens', '1×'] },
+      { cells: ['Clef (27B)', '$0.192', '65.5K tokens', '4.6×'] },
+      { cells: ['Clef 2', '$0.240', '65.5K tokens', '5.7×'] },
+    ],
+  },
+  performance: {
+    head: [
+      { name: 'Model' },
+      { name: 'Dataset', gloss: 'routerDataset' },
+      { name: 'Route accuracy', gloss: 'routeAccuracy' },
+      { name: 'Skip recall', gloss: 'skipRecall' },
+      { name: 'Wrong skips', gloss: 'wrongSkipRate' },
+      { name: 'Scoped recall / precision', gloss: 'scopedMetrics' },
+      { name: 'Exact file selection', gloss: 'exactFileSelection' },
+      { name: 'Multi-file exact', gloss: 'multiFileExact' },
+      { name: 'Call 1 p50 / p95 (ms)', gloss: 'latencyPercentiles' },
+      { name: 'Call 2 p50 / p95 (ms)', gloss: 'latencyPercentiles' },
+    ],
+    rows: [
+      { cells: ['Clef-flash', 'Early dev (175)', '65.7%', '4.8%', '0%', '48.6% / 89.5%', '—', '—', '766 / 1,399', '—'] },
+      { cells: ['Jev 1.14', 'Early dev (175)', '90.3%', '85.7%', '1.5%', '85.7% / 88.2%', '—', '—', '562 / 721', '—'] },
+      { cells: ['Jev 1.14', 'Tuned dev (185)', '87.6%', '81.4%', '0%', '88.1% / 78.7%', '100%', '16 / 16', '671 / 831', '675 / 760'] },
+      { cells: ['Jev 1.14', 'Test (214)', '94.4%', '89.3%', '0%', '91.5% / 89.6%', '97.7%', '12 / 12', '536 / 929', '522 / 573'], selected: true },
+      { cells: ['Clef (27B)', 'Test (224)', '92.0%', '55.2%', '0%', '92.2% / 100%', '96.6%', '12 / 12', '698 / 1,660', '694 / 1,304'] },
+      { cells: ['Clef 2', 'Test (224)', '85.7%', '41.4%', '1.0%', '79.7% / 100%', '98.0%', '9 / 12', '519 / 996', '536 / 761'] },
+    ],
+  },
+};
+const t = tables[kind];
+---
+<Figure n={n} caption={caption}>
+  {kind === 'performance' && <p class="scroll-hint">Scroll horizontally to see all metrics. Hover or tap the column headings for definitions.</p>}
+  <div class:list={['scroll', kind]} tabindex={kind === 'performance' ? 0 : undefined} role={kind === 'performance' ? 'region' : undefined} aria-label={kind === 'performance' ? 'Scrollable model performance table' : undefined}>
+    <table class="tbl">
+      <thead><tr>{t.head.map((h) => <th scope="col">{h.gloss ? <Gloss k={h.gloss}>{h.name}</Gloss> : h.name}</th>)}</tr></thead>
+      <tbody>
+        {t.rows.map((r) => (
+          <tr class:list={[{ selected: r.selected }]}>
+            {r.cells.map((c, i) => (
+              i === 0 ? <th scope="row" class="model">{c}</th> : <td class:list={[{ mono: i > 1 || kind === 'pricing' }]}>{c}</td>
+            ))}
+          </tr>
+        ))}
+      </tbody>
+    </table>
+  </div>
+</Figure>
+
+<style>
+  .tbl { display: table; width: 100%; border-collapse: separate; border-spacing: 0; overflow: visible; font: 400 14px/20px var(--sans); }
+  .tbl th { text-align: left; font: 600 12px/19px var(--sans); color: var(--ink-muted); padding: 8px 10px; border-bottom: 1px solid var(--line-strong); }
+  .tbl td, .tbl th.model { padding: 10px; border-bottom: 1px solid var(--line); color: var(--ink); }
+  .tbl th.model { font: 500 13px/20px var(--sans); text-transform: none; letter-spacing: normal; }
+  .tbl td.mono { font-size: 13px; }
+  .tbl .selected td, .tbl .selected th.model { color: var(--signal-strong); font-weight: 600; background: var(--signal-soft); }
+  .scroll { overflow-x: auto; }
+  .scroll:focus-visible { outline: 2px solid var(--focus); outline-offset: 3px; border-radius: var(--radius-sm); }
+  .scroll-hint { margin: 0 0 12px; font: 400 12px/18px var(--sans); color: var(--ink-muted); }
+  .performance .tbl { min-width: 1180px; }
+  .performance .tbl :is(th, td):first-child { position: sticky; left: 0; z-index: 1; background: var(--surface-sunken); white-space: nowrap; box-shadow: 1px 0 var(--line); }
+  .performance .tbl .selected th.model { background: var(--signal-soft); }
+  .performance .tbl td { white-space: nowrap; }
+  .performance .tbl thead th { vertical-align: top; min-width: 94px; }
+  .performance .tbl thead th:nth-child(6) { min-width: 130px; }
+  .performance .tbl thead th:nth-last-child(-n+2) { min-width: 128px; }
+  .scroll :global(.gloss .tip) { text-transform: none; }
+  /* A fixed-position hover card can escape the table's scrolling area. */
+  @media (min-width: 961px) {
+    .scroll :global(.gloss .tip) {
+      position: fixed;
+      left: var(--metric-tip-x, 0px);
+      top: var(--metric-tip-y, 0px);
+      bottom: auto;
+      transform: none;
+    }
+    .scroll :global(.gloss:hover .tip), .scroll :global(.gloss:focus .tip) { transform: none; }
+  }
+</style>
+
+<script>
+  function positionMetricTip(term: HTMLElement) {
+    const tip = term.querySelector<HTMLElement>('.tip');
+    if (!tip || window.innerWidth <= 960) return;
+    const rect = term.getBoundingClientRect();
+    const width = tip.offsetWidth;
+    const height = tip.offsetHeight;
+    const x = Math.max(12, Math.min(rect.left + (rect.width - width) / 2, window.innerWidth - width - 12));
+    const y = rect.top - height - 10 >= 12 ? rect.top - height - 10 : rect.bottom + 10;
+    term.style.setProperty('--metric-tip-x', `${x}px`);
+    term.style.setProperty('--metric-tip-y', `${y}px`);
+  }
+
+  const terms = document.querySelectorAll<HTMLElement>('.scroll .gloss');
+  terms.forEach((term) => {
+    term.addEventListener('mouseenter', () => positionMetricTip(term));
+    term.addEventListener('focus', () => positionMetricTip(term));
+  });
+  function updateActiveMetricTip() {
+    terms.forEach((term) => {
+      if (term.matches(':hover, :focus')) positionMetricTip(term);
+    });
+  }
+  window.addEventListener('scroll', updateActiveMetricTip, { capture: true, passive: true });
+  window.addEventListener('resize', updateActiveMetricTip);
+</script>

@@ -1,0 +1,92 @@
+---
+// One request, two designs: a single "which file?" question against one yes/no question per file.
+// Bar lengths are schematic, not measured.
+import Figure from '../../../components/blog/Figure.astro';
+interface Props { n?: number; caption: string }
+const { n, caption } = Astro.props;
+const first = [
+  { name: 'DBMS unit 2', say: 'about 50%', w: 50 },
+  { name: 'DBMS unit 4', say: 'about 50%', w: 50 },
+  { name: 'DBMS unit 1', say: 'low', w: 6 },
+];
+const ours = [
+  { name: 'DBMS unit 2', say: 'high', w: 90 },
+  { name: 'DBMS unit 4', say: 'high', w: 96 },
+  { name: 'DBMS unit 1', say: 'low', w: 6 },
+];
+---
+<Figure n={n} caption={caption}>
+  <div class="one">
+    <div class="top">
+      <span class="k mono">One request, one yes/no question per file</span>
+      <div class="msg"><span class="k mono">student asks</span><b>compare DBMS unit 2 and unit 4</b></div>
+      <span class="dn mono" aria-hidden="true">&darr;</span>
+    </div>
+
+    <div class="panels">
+      <section class="panel">
+        <h4>First try: one which-file question</h4>
+        <p class="sb">The answers share 100% between the files</p>
+        <div class="q box">
+          <span class="k mono">one request, one question</span>
+          <b>Which file is the student asking for?</b>
+        </div>
+        <span class="dn mono" aria-hidden="true">&darr;</span>
+        <ul class="bars">
+          {first.map((r) => (
+            <li><span class="nm">{r.name}</span><span class="track"><span class="fill" style={`width:${r.w}%`}></span></span><span class="v mono">{r.say}</span></li>
+          ))}
+        </ul>
+        <p class="foot">Neither file is a clear yes</p>
+      </section>
+
+      <section class="panel hl">
+        <h4>What we do: all questions in one request</h4>
+        <p class="sb">Each question gets its own probability</p>
+        <div class="q box link">
+          <span class="k mono">one request, a question per file</span>
+          <b>Is the student asking for DBMS unit 1?</b>
+          <b>Is the student asking for DBMS unit 2?</b>
+          <b>Is the student asking for DBMS unit 4?</b>
+        </div>
+        <span class="dn mono" aria-hidden="true">&darr;</span>
+        <ul class="bars">
+          {ours.map((r) => (
+            <li><span class="nm">{r.name}</span><span class="track"><span class="fill" style={`width:${r.w}%`}></span></span><span class="v mono">{r.say}</span></li>
+          ))}
+        </ul>
+        <p class="foot">Both files are a clear yes</p>
+      </section>
+    </div>
+  </div>
+</Figure>
+
+<style>
+  .one { display: grid; gap: 12px; }
+  .top { display: grid; justify-items: center; gap: 4px; }
+  .msg { display: grid; gap: 2px; justify-items: center; width: min(100%, 420px); padding: 11px 13px; background: var(--surface-raised); border: 1px solid var(--line); border-radius: var(--radius-md); }
+  .msg b, .box b { font: 600 14px/21px var(--sans); color: var(--ink); }
+  .k { font-size: 11.5px; line-height: 16px; color: var(--ink-muted); }
+  .dn { color: var(--ink-faint); font-size: 14px; line-height: 18px; text-align: center; }
+  .panels { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; align-items: stretch; }
+  .panel { display: flex; flex-direction: column; gap: 6px; padding: 14px; border: 1px dashed var(--line-strong); border-radius: var(--radius-md); }
+  .panel.hl { background: var(--link-soft); border: 1px solid color-mix(in srgb, var(--link) 40%, var(--line)); }
+  .panel h4 { margin: 0; font: 600 15px/22px var(--sans); color: var(--ink); }
+  .sb { margin: 0; font: 400 13px/19px var(--sans); color: var(--ink-muted); }
+  .box { display: grid; gap: 2px; padding: 10px 12px; background: var(--surface-raised); border: 1px solid var(--line); border-radius: var(--radius-md); }
+  .box.link { background: var(--bg); border-color: color-mix(in srgb, var(--link) 40%, var(--line)); }
+  .box b { font-weight: 500; }
+  .bars { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; }
+  .bars li { display: grid; grid-template-columns: 88px minmax(0, 1fr) 68px; gap: 10px; align-items: center; }
+  .nm { font: 400 13px/18px var(--sans); color: var(--ink); }
+  .track { height: 10px; background: var(--surface-raised); border: 1px solid var(--line); border-radius: 999px; overflow: hidden; }
+  .fill { display: block; height: 100%; border-radius: 999px; background: var(--ink-faint); }
+  .hl .fill { background: var(--link); }
+  .v { font-size: 12px; color: var(--ink-muted); text-align: right; }
+  .foot { margin: auto 0 0; padding-top: 4px; font: 600 13px/19px var(--sans); color: var(--ink); }
+  .hl .foot { color: var(--link); }
+  @media (max-width: 680px) {
+    .panels { grid-template-columns: 1fr; }
+    .bars li { grid-template-columns: 80px minmax(0, 1fr) 60px; }
+  }
+</style>

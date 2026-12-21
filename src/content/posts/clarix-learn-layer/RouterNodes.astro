@@ -1,0 +1,154 @@
+---
+// The router as nodes. Top: message -> node 1. Then three lanes (skip / search all / named files);
+// the named-files lane holds node 2 with one card per class file. Lanes end in what the tutor gets.
+// No positioned wrappers: the Figure readout (.say) must anchor to the figure strip.
+import Figure from '../../../components/blog/Figure.astro';
+interface Props { n?: number; caption: string }
+const { n, caption } = Astro.props;
+const files = [
+  { name: 'dbms-unit3.pdf', sum: 'Joins, keys, normal forms', p: 0.94, keep: true },
+  { name: 'dbms-2024-paper.pdf', sum: 'Past paper, 2024', p: 0.71, keep: true },
+  { name: 'dbms-unit1.pdf', sum: 'ER model, intro', p: 0.12, keep: false },
+  { name: 'lab-manual.pdf', sum: 'Lab exercises', p: 0.04, keep: false },
+];
+---
+<Figure n={n} caption={caption} strip="92px">
+  <div class="router">
+    <div class="top">
+      <div class="part box msg" tabindex="0">
+        <span class="k mono">student message</span>
+        <b class="q">"use unit 3 and the 2024 paper"</b>
+        <span class="sb">sent with the last few turns and the class file list</span>
+        <span class="say"><span class="label">Input</span>Simple rules run first, with no model call: the first study question searches everything and a plain "thanks" skips. Questions about selected PDF passages follow a separate flow that goes straight to retrieval. Other messages reach node 1.</span>
+      </div>
+      <span class="dn mono" aria-hidden="true">&darr;</span>
+      <div class="part box link n1" tabindex="0">
+        <span class="k mono">node 1 · Jev 1.14 · call 1</span>
+        <b>Router</b>
+        <span class="sb">One choice question: skip, search all notes, or search named files? Sees file names and short summaries, never contents.</span>
+        <span class="say"><span class="label">Node 1</span>A decision model scores the three options and writes no text, so each answer is a probability I can put a threshold on. About 0.5 s.</span>
+      </div>
+      <span class="dn mono" aria-hidden="true">&darr;</span>
+    </div>
+
+    <div class="lanes">
+      <div class="lane l1">
+        <div class="part box thr" tabindex="0">
+          <span class="k mono">P(skip) ≥ 0.90</span>
+          <b>Skip</b>
+          <span class="sb">The chat so far is enough.</span>
+          <span class="say"><span class="label">Skip</span>Only when the router is very sure. At 0.90 the dev set had 0 wrong skips; at 0.85 it had 2.</span>
+        </div>
+        <span class="dn mono" aria-hidden="true">&darr;</span>
+        <div class="gap mono">no second call</div>
+        <span class="dn mono" aria-hidden="true">&darr;</span>
+        <div class="part box res end" tabindex="0">
+          <b>No chunks</b>
+          <span class="sb">Answer from the chat. Zero retrieval calls.</span>
+          <span class="say"><span class="label">No search</span>The cheapest route: no retrieval at all.</span>
+        </div>
+      </div>
+
+      <div class="lane l2">
+        <div class="part box thr" tabindex="0">
+          <span class="k mono">default · any doubt</span>
+          <b>Search all notes</b>
+          <span class="sb">Also on error, timeout, refusal.</span>
+          <span class="say"><span class="label">Search all</span>The safe route. A needless full search costs a little time; a wrong skip or a wrong file costs a wrong answer.</span>
+        </div>
+        <span class="dn mono" aria-hidden="true">&darr;</span>
+        <div class="gap mono">no second call</div>
+        <span class="dn mono" aria-hidden="true">&darr;</span>
+        <div class="part box res end" tabindex="0">
+          <b>Top chunks, whole class</b>
+          <span class="sb mono">dense + BM25</span>
+          <span class="say"><span class="label">Whole class</span>Vector search over the classroom collection, as it worked before the router existed.</span>
+        </div>
+      </div>
+
+      <div class="lane l3">
+        <div class="part box thr" tabindex="0">
+          <span class="k mono">P(files) ≥ 0.6</span>
+          <b>Search named files</b>
+          <span class="sb">The student pointed at specific files.</span>
+          <span class="say"><span class="label">Named files</span>Only this route reaches node 2. If call 1 is less than 60% sure, it falls back to searching everything.</span>
+        </div>
+        <span class="dn mono" aria-hidden="true">&darr;</span>
+        <div class="part box link n2" tabindex="0">
+          <span class="k mono">node 2 · Jev 1.14 · call 2</span>
+          <b>File picker</b>
+          <span class="sb">One yes/no question per class file, all in one request.</span>
+          <div class="files">
+            {files.map((f) => (
+              <div class:list={['file', { keep: f.keep }]}>
+                <span class="fn mono">{f.name}</span>
+                <span class="fs">{f.sum}</span>
+                <span class="bar" style={`--p:${Math.round(f.p * 100)}%`}></span>
+                <span class="pv mono">P(yes) {f.p.toFixed(2)} {f.keep ? '✓ kept' : '✗ dropped'}</span>
+              </div>
+            ))}
+          </div>
+          <span class="rule mono">keep P(yes) ≥ 0.5 · max 3 files · none kept → search all notes</span>
+          <span class="say"><span class="label">Node 2</span>Separate yes/no questions, so two files can both be yes (a single "which file?" question splits 100% between options). The probabilities shown are an illustration.</span>
+        </div>
+        <span class="dn mono" aria-hidden="true">&darr;</span>
+        <div class="part box res end" tabindex="0">
+          <b>Top chunks, kept files only</b>
+          <span class="sb">Each kept file is searched on its own.</span>
+          <span class="sb mono">dense + BM25 → RRF fuse</span>
+          <span class="say"><span class="label">Scoped</span>Dense search plus BM25, fused by reciprocal rank fusion. A "summarize this file" request takes 12 spread-out chunks.</span>
+        </div>
+      </div>
+    </div>
+
+    <div class="bottom">
+      <span class="dn mono" aria-hidden="true">&darr; &darr; &darr;</span>
+      <div class="part box res ans" tabindex="0">
+        <b>Tutor answer</b>
+        <span class="sb">Written from the pieces that came back, or from the chat alone on a skip.</span>
+        <span class="say"><span class="label">Answer</span>The tutor model writes the reply from the chunks that came back. Any step that fails ends in the whole-class search.</span>
+      </div>
+    </div>
+  </div>
+</Figure>
+
+<style>
+  .router { display: grid; gap: 4px; }
+  .top, .bottom { display: grid; justify-items: center; gap: 4px; }
+  .top .box { width: min(100%, 420px); }
+  .bottom .ans { width: min(100%, 420px); }
+  .dn { color: var(--ink-faint); font-size: 14px; line-height: 18px; text-align: center; }
+  .lanes { display: grid; grid-template-columns: minmax(0,1fr) minmax(0,1fr) minmax(0,1.9fr); gap: 12px; align-items: stretch; margin-top: 4px; }
+  .lane { display: flex; flex-direction: column; gap: 4px; padding: 10px; border: 1px dashed var(--line-strong); border-radius: var(--radius-md); }
+  .lane .end { margin-top: auto; }
+  .lane .gap { text-align: center; font-size: 11px; line-height: 16px; color: var(--ink-faint); }
+  .l1 .gap, .l2 .gap { flex: 1; display: flex; align-items: center; justify-content: center; }
+
+  .box { display: grid; gap: 2px; align-content: center; padding: 11px 13px; background: var(--surface-raised); border: 1px solid var(--line); border-radius: var(--radius-md); }
+  .box.link { background: var(--link-soft); border-color: color-mix(in srgb, var(--link) 40%, var(--line)); }
+  .box.res { background: var(--signal-soft); border-color: color-mix(in srgb, var(--signal) 40%, var(--line)); }
+  .box.thr { background: var(--running-soft); border-color: color-mix(in srgb, var(--running) 40%, var(--line)); }
+  .box b { font: 600 15px/22px var(--sans); color: var(--ink); }
+  .box b.q { font-weight: 500; font-size: 14px; }
+  .k { font-size: 11.5px; line-height: 16px; color: var(--ink-muted); }
+  .sb { font: 400 12.5px/18px var(--sans); color: var(--ink-muted); }
+  .sb.mono { font-family: var(--mono); font-size: 11.5px; }
+
+  .files { display: grid; grid-template-columns: repeat(2, minmax(0,1fr)); gap: 8px; margin: 6px 0 4px; }
+  .file { display: grid; gap: 3px; padding: 8px 10px; background: var(--bg); border: 1px solid var(--line); border-radius: var(--radius-md); opacity: .62; }
+  .file.keep { opacity: 1; border-color: color-mix(in srgb, var(--signal) 55%, var(--line)); }
+  .fn { font-size: 11.5px; line-height: 16px; color: var(--ink); overflow-wrap: anywhere; }
+  .fs { font: 400 11.5px/16px var(--sans); color: var(--ink-muted); }
+  .bar { height: 5px; border-radius: 999px; background: linear-gradient(to right, var(--ink-faint) var(--p), var(--line) var(--p)); }
+  .file.keep .bar { background: linear-gradient(to right, var(--signal) var(--p), var(--line) var(--p)); }
+  .pv { font-size: 11px; line-height: 15px; color: var(--ink-muted); }
+  .file.keep .pv { color: var(--ink); }
+  .rule { font-size: 11px; line-height: 16px; color: var(--ink-muted); margin-top: 2px; }
+
+  @media (max-width: 760px) {
+    .lanes { grid-template-columns: 1fr; }
+    .l1 .gap, .l2 .gap { flex: none; }
+    .lane .gap { display: none; }
+    .lane .gap + .dn { display: none; }
+  }
+</style>

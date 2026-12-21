@@ -1,0 +1,271 @@
+---
+import Figure from '../../../components/blog/Figure.astro';
+
+interface Props {
+  n: number;
+  kind: 'decision' | 'generation';
+}
+
+const { n, kind } = Astro.props;
+const isDecision = kind === 'decision';
+const caption = isDecision
+  ? 'A decision model returns a score for each provided option in a single request. The probabilities here are illustrative.'
+  : 'A language model predicts the next token (a small piece of text), adds the selected token to the context, then repeats until it predicts an end token. The token boundaries are illustrative. This example intentionally shows an incorrect answer. The word strawberry contains three r’s.';
+const options = [
+  { name: 'Answer A', probability: 96 },
+  { name: 'Answer B', probability: 3 },
+  { name: 'Answer C', probability: 1 },
+];
+const tokens = ['There', ' are', ' 2', ' r', '’s', '.'];
+---
+<Figure n={n} caption={caption}>
+  <div class="demo" data-model-demo={kind} data-phase="complete">
+    <div class="topline">
+      <h4>{isDecision ? 'Decision model' : 'Generative language model'}</h4>
+      <div class="controls" hidden data-controls>
+        <button type="button" data-replay aria-label="Replay animation" title="Replay animation">↻</button>
+        <button type="button" data-play aria-label="Pause animation">Pause</button>
+      </div>
+    </div>
+
+    <div class="pipeline">
+      <section class="card input-card">
+        <span class="k">{isDecision ? 'Input' : 'Context so far'}</span>
+        {isDecision ? (
+          <>
+            <b>Which answer is best?</b>
+            <span class="example">Why do we see lightning before thunder?</span>
+            <ul class="candidates">
+              <li><b>A</b><span>Light travels faster than sound.</span></li>
+              <li><b>B</b><span>Thunder starts later.</span></li>
+              <li><b>C</b><span>Sound travels faster than light.</span></li>
+            </ul>
+          </>
+        ) : (
+          <>
+            <b>How many r's are there in strawberry?</b>
+            <div class="token-list" aria-label="Tokens added to the prompt">
+              {tokens.map((token, i) => <span class="token" data-context-token={i}>{token.trim()}</span>)}
+            </div>
+          </>
+        )}
+      </section>
+
+      <div class="edge incoming" aria-hidden="true"><i></i></div>
+
+      <section class="card model-card">
+        <span class="k">{isDecision ? 'Decision model' : 'Transformer'}</span>
+        <div class="layers" aria-hidden="true">
+          {[0, 1, 2].map((layer) => <div class="layer" style={`--layer:${layer}`}><i></i><i></i><i></i><i></i></div>)}
+        </div>
+        <b>{isDecision ? 'Score the options' : 'Predict next token'}</b>
+      </section>
+
+      <div class="edge outgoing" aria-hidden="true"><i></i></div>
+
+      <section class="card output-card">
+        <span class="k">{isDecision ? 'Probabilities' : 'Generated answer'}</span>
+        {isDecision ? (
+          <ul class="probabilities">
+            {options.map((option) => (
+              <li>
+                <div class="prob-label"><span>{option.name}</span><b>{option.probability}%</b></div>
+                <div class="track"><i style={`--probability:${option.probability}%`}></i></div>
+              </li>
+            ))}
+          </ul>
+        ) : (
+          <>
+            <div class="answer" data-answer>There are 2 r’s.</div>
+            <div class="new-token">
+              <span class="k" data-token-label>End token</span>
+              <code data-current-token>&lt;END&gt;</code>
+            </div>
+          </>
+        )}
+      </section>
+
+      {!isDecision && (
+        <div class="feedback" aria-hidden="true">
+          <div class="return-path"><span class="return-token" data-return-token>.</span></div>
+          <span>Append the new token to the context and repeat</span>
+        </div>
+      )}
+    </div>
+
+    <div class="status">
+      <span class="status-dot" aria-hidden="true"></span>
+      <span data-status>{isDecision ? 'Option scores returned' : 'End token reached · answer complete'}</span>
+    </div>
+  </div>
+</Figure>
+
+<script>
+  const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const generationTokens = ['There', ' are', ' 2', ' r', '’s', '.'];
+
+  type Phase = 'input' | 'model' | 'output' | 'feedback' | 'complete';
+  type Step = { phase: Phase; status: string; duration: number; context?: number; output?: number; token?: string };
+
+  const decisionSteps: Step[] = [
+    { phase: 'input', status: 'The prompt and answer options enter the model', duration: 1000 },
+    { phase: 'model', status: 'The model compares the three answers', duration: 1100 },
+    { phase: 'output', status: 'Return a probability for each option', duration: 1400 },
+    { phase: 'complete', status: 'Option scores returned · done', duration: 2800 },
+  ];
+
+  const generationSteps: Step[] = [
+    { phase: 'input', context: 0, output: 0, status: 'The prompt enters the transformer', duration: 900 },
+    ...generationTokens.flatMap((token, i): Step[] => [
+      { phase: 'model', context: i, output: i, status: `Predict the next token (${i + 1})`, duration: 500 },
+      { phase: 'output', context: i, output: i + 1, token, status: `Select a token: ${token.trim()}`, duration: 600 },
+      { phase: 'feedback', context: i, output: i + 1, token, status: 'Add that token to the context for the next prediction', duration: 900 },
+    ]),
+    { phase: 'model', context: generationTokens.length, output: generationTokens.length, status: 'Predict again with the full generated context', duration: 800 },
+    { phase: 'complete', context: generationTokens.length, output: generationTokens.length, token: '<END>', status: 'End token reached · answer complete', duration: 3000 },
+  ];
+
+  document.querySelectorAll<HTMLElement>('[data-model-demo]').forEach((demo) => {
+    const isDecision = demo.dataset.modelDemo === 'decision';
+    const steps = isDecision ? decisionSteps : generationSteps;
+    const play = demo.querySelector<HTMLButtonElement>('[data-play]')!;
+    const replay = demo.querySelector<HTMLButtonElement>('[data-replay]')!;
+    const controls = demo.querySelector<HTMLElement>('[data-controls]')!;
+    const status = demo.querySelector<HTMLElement>('[data-status]')!;
+    const answer = demo.querySelector<HTMLElement>('[data-answer]');
+    const current = demo.querySelector<HTMLElement>('[data-current-token]');
+    const tokenLabel = demo.querySelector<HTMLElement>('[data-token-label]');
+    const returnToken = demo.querySelector<HTMLElement>('[data-return-token]');
+    const contextTokens = Array.from(demo.querySelectorAll<HTMLElement>('[data-context-token]'));
+    let index = reducedMotion ? steps.length - 1 : 0;
+    let playing = !reducedMotion;
+    let visible = false;
+    let timer: number | undefined;
+
+    function render() {
+      const step = steps[index];
+      demo.dataset.phase = step.phase;
+      status.textContent = step.status;
+      if (answer && current && tokenLabel && returnToken) {
+        answer.textContent = generationTokens.slice(0, step.output ?? 0).join('') || '…';
+        current.textContent = step.token?.trim() || '—';
+        tokenLabel.textContent = step.phase === 'complete' ? 'End token' : 'New token';
+        returnToken.textContent = step.token?.trim() || '';
+        contextTokens.forEach((token, i) => { token.hidden = i >= (step.context ?? 0); });
+      }
+    }
+
+    function schedule() {
+      window.clearTimeout(timer);
+      if (!playing || !visible || document.hidden) return;
+      timer = window.setTimeout(() => {
+        index = (index + 1) % steps.length;
+        render();
+        schedule();
+      }, steps[index].duration);
+    }
+
+    function setPlaying(next: boolean) {
+      playing = next;
+      demo.classList.toggle('playing', next);
+      play.textContent = next ? 'Pause' : 'Play';
+      play.setAttribute('aria-label', next ? 'Pause animation' : 'Play animation');
+      schedule();
+    }
+
+    controls.hidden = false;
+    render();
+    setPlaying(playing);
+    play.addEventListener('click', () => setPlaying(!playing));
+    replay.addEventListener('click', () => { index = 0; render(); setPlaying(true); });
+    document.addEventListener('visibilitychange', schedule);
+
+    if ('IntersectionObserver' in window) {
+      const observer = new IntersectionObserver(([entry]) => {
+        visible = entry.isIntersecting;
+        schedule();
+      }, { threshold: 0.1 });
+      observer.observe(demo);
+    } else {
+      visible = true;
+      schedule();
+    }
+  });
+</script>
+
+<style>
+  .demo { display: grid; gap: 15px; }
+  .topline { display: flex; justify-content: space-between; align-items: center; gap: 12px; }
+  .topline h4 { font: 600 16px/22px var(--sans); margin: 0; }
+  .controls { display: flex; gap: 6px; }
+  .controls[hidden] { display: none; }
+  button { cursor: pointer; border: 1px solid var(--line); background: var(--surface-raised); color: var(--ink-muted); border-radius: var(--radius-sm); font: 500 12px/18px var(--sans); padding: 5px 10px; }
+  button:hover { color: var(--link); border-color: var(--link); }
+  button:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
+  .pipeline { display: grid; grid-template-columns: minmax(0, 1fr) 26px minmax(0, .88fr) 26px minmax(0, 1.2fr); align-items: stretch; row-gap: 12px; }
+  .card { min-width: 0; display: flex; flex-direction: column; gap: 8px; justify-content: center; padding: 13px 11px; border: 1px solid var(--line); border-radius: var(--radius-md); background: var(--surface-raised); transition: border-color 240ms, background-color 240ms; }
+  .k { font: 500 10px/15px var(--mono); text-transform: uppercase; letter-spacing: .055em; color: var(--ink-muted); }
+  .card b { font: 600 13px/19px var(--sans); }
+  .example { font: 500 14px/20px var(--sans); }
+  .candidates { display: grid; gap: 6px; padding: 0; margin: 0; list-style: none; }
+  .candidates li { display: grid; grid-template-columns: 15px 1fr; gap: 5px; align-items: start; margin: 0; font: 400 11px/16px var(--sans); color: var(--ink-muted); }
+  .candidates li b { font: 500 11px/16px var(--mono); color: var(--link); }
+  .model-card { text-align: center; align-items: center; background: var(--link-soft); border-color: color-mix(in srgb, var(--link) 35%, var(--line)); }
+  .model-card .k { color: var(--link); }
+  .layers { display: grid; justify-items: center; width: min(100%, 81px); gap: 5px; margin: 5px 0; }
+  .layer { display: grid; grid-template-columns: repeat(4, 1fr); gap: 4px; width: 100%; padding: 5px; border-radius: var(--radius-sm); border: 1px solid color-mix(in srgb, var(--link) 35%, var(--line)); background: var(--surface-raised); }
+  .layer i { height: 6px; border-radius: 2px; background: color-mix(in srgb, var(--link) 33%, var(--surface-raised)); }
+  .edge { position: relative; align-self: center; height: 1px; background: var(--line-strong); }
+  .edge::after { content: ''; position: absolute; right: 0; top: -3px; width: 6px; height: 6px; border-top: 1px solid var(--line-strong); border-right: 1px solid var(--line-strong); transform: rotate(45deg); }
+  .edge i { position: absolute; top: -3px; left: 0; width: 7px; height: 7px; background: var(--link); border-radius: 50%; opacity: 0; }
+  .probabilities { list-style: none; display: grid; gap: 10px; margin: 0; padding: 0; }
+  .probabilities li { margin: 0; display: grid; gap: 3px; }
+  .prob-label { display: flex; justify-content: space-between; align-items: baseline; gap: 4px; font: 400 11.5px/16px var(--sans); }
+  .prob-label b { font: 500 11.5px/16px var(--mono); color: var(--ink); transition: opacity 200ms; }
+  .track { overflow: hidden; background: var(--surface-sunken); height: 6px; border-radius: 3px; }
+  .track i { display: block; height: 100%; width: var(--probability); background: var(--ink-faint); border-radius: 3px; transform-origin: left; transition: transform 650ms cubic-bezier(.18,.8,.25,1); }
+  .probabilities li:first-child .track i { background: var(--signal); }
+  .probabilities li:first-child .prob-label b { color: var(--signal); }
+  .answer { min-height: 42px; font: 600 16px/22px var(--sans); overflow-wrap: anywhere; }
+  .new-token { display: grid; gap: 3px; border-top: 1px solid var(--line); padding-top: 8px; }
+  .new-token code { width: fit-content; padding: 3px 7px; color: var(--signal); background: var(--signal-soft); border: 1px solid color-mix(in srgb, var(--signal) 30%, var(--line)); border-radius: var(--radius-sm); font: 500 12px/16px var(--mono); }
+  .token-list { display: flex; flex-wrap: wrap; gap: 4px; min-height: 24px; align-items: start; }
+  .token { font: 500 10px/15px var(--mono); background: var(--link-soft); color: var(--link); border: 1px solid color-mix(in srgb, var(--link) 30%, var(--line)); padding: 2px 4px; border-radius: var(--radius-sm); }
+  .token[hidden] { display: none; }
+  .feedback { grid-column: 1 / -1; display: grid; gap: 6px; justify-items: center; font: 400 11.5px/17px var(--sans); color: var(--ink-muted); }
+  .return-path { position: relative; height: 20px; width: 79%; border: 1px dashed var(--line-strong); border-top: 0; border-radius: 0 0 var(--radius-md) var(--radius-md); }
+  .return-path::after { content: ''; position: absolute; width: 7px; height: 7px; top: 0; left: -4px; border-top: 1px solid var(--line-strong); border-left: 1px solid var(--line-strong); transform: rotate(45deg); }
+  .return-token { position: absolute; bottom: -10px; right: 0; opacity: 0; color: var(--link); background: var(--link-soft); border: 1px solid color-mix(in srgb, var(--link) 45%, var(--line)); border-radius: var(--radius-sm); padding: 1px 6px; font: 500 10px/16px var(--mono); }
+  .status { display: flex; align-items: center; gap: 8px; color: var(--ink-muted); font: 400 12px/18px var(--sans); min-height: 22px; }
+  .status-dot { flex: none; width: 7px; height: 7px; border-radius: 50%; background: var(--link); }
+  [data-phase='complete'] .status-dot { background: var(--signal); }
+  [data-phase='input'] .input-card, [data-phase='feedback'] .input-card { border-color: var(--link); }
+  [data-phase='model'] .model-card { border-color: var(--link); }
+  [data-phase='output'] .output-card, [data-phase='complete'] .output-card { border-color: color-mix(in srgb, var(--signal) 65%, var(--line)); }
+  [data-phase='input'] .track i, [data-phase='model'] .track i { transform: scaleX(0); }
+  [data-phase='input'] .prob-label b, [data-phase='model'] .prob-label b { opacity: 0; }
+  [data-phase='feedback'] .return-path { border-color: var(--link); }
+  [data-phase='feedback'] .return-path::after { border-color: var(--link); }
+  .playing[data-phase='input'] .incoming i, .playing[data-phase='output'] .outgoing i { animation: travel 700ms ease-in-out infinite; }
+  .playing[data-phase='model'] .layer i { animation: layer-pulse 650ms ease-in-out infinite alternate; animation-delay: calc(var(--layer) * 90ms); }
+  .playing[data-phase='feedback'] .return-token { animation: return-token 900ms ease-in-out both; }
+  @keyframes travel { 0% { opacity: 0; left: 0; } 20% { opacity: 1; } 85% { opacity: 1; } 100% { opacity: 0; left: calc(100% - 7px); } }
+  @keyframes layer-pulse { from { background: color-mix(in srgb, var(--link) 30%, var(--surface-raised)); } to { background: var(--link); } }
+  @keyframes return-token { 0% { opacity: 0; right: 0; } 15% { opacity: 1; } 85% { opacity: 1; } 100% { opacity: 0; right: calc(100% - 30px); } }
+  @media (max-width: 560px) {
+    .pipeline { grid-template-columns: 1fr; row-gap: 6px; }
+    .card { padding: 12px; }
+    .edge { justify-self: center; width: 1px; height: 20px; }
+    .edge::after { top: auto; bottom: 0; right: -3px; transform: rotate(135deg); }
+    .edge i { left: -3px; top: 0; }
+    .playing[data-phase='input'] .incoming i, .playing[data-phase='output'] .outgoing i { animation-name: travel-down; }
+    .model-card { gap: 5px; }
+    .layers { display: flex; width: 150px; gap: 5px; }
+    .layer { width: 100%; grid-template-columns: repeat(2, 1fr); }
+    .feedback { grid-column: 1; }
+  }
+  @keyframes travel-down { 0% { opacity: 0; top: 0; } 20%, 85% { opacity: 1; } 100% { opacity: 0; top: 13px; } }
+  @media (prefers-reduced-motion: reduce) {
+    *, *::before, *::after { animation: none !important; transition: none !important; }
+  }
+</style>

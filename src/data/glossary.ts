@@ -51,6 +51,54 @@ export const glossary = {
     term: 'RAG',
     tip: 'Retrieval-augmented generation: look the text up first, then add it to the prompt so the model can answer with it.',
   },
+  vectorSearch: {
+    term: 'vector search',
+    tip: 'Finds text by meaning. The question and notes become lists of numbers, and the closest matches are returned. For example, a search for how plants make food can find notes about photosynthesis.',
+  },
+  inputPrice: {
+    term: 'Input price',
+    tip: 'How much the provider charges for one million input tokens (pieces of text sent to the model).',
+  },
+  contextWindow: {
+    term: 'Context window',
+    tip: 'The maximum amount of text the model can read in one request, measured in tokens.',
+  },
+  relativeInputPrice: {
+    term: 'Price compared with Jev',
+    tip: 'How many times the model costs per input token compared with Jev 1.14. A value of 4.6× means it costs 4.6 times as much.',
+  },
+  routerDataset: {
+    term: 'Dataset',
+    tip: 'The messages used for a run. Dev is for tuning the router. Test is for checking its performance with settings fixed. The number in parentheses is the number of messages.',
+  },
+  routeAccuracy: {
+    term: 'Route accuracy',
+    tip: 'The percentage of messages where the router chose the expected action: skip retrieval, search all notes, or search specific files.',
+  },
+  wrongSkipRate: {
+    term: 'Wrong skips',
+    tip: 'Of the messages that needed some retrieval, how many did the router incorrectly skip? Lower is better.',
+  },
+  exactFileSelection: {
+    term: 'Exact file selection',
+    tip: 'Among messages correctly routed to search specific files, the percentage where the selected files exactly matched the expected files, with no extra or missing files.',
+  },
+  multiFileExact: {
+    term: 'Multi-file exact',
+    tip: 'How many messages asking for multiple files were sent to the correct route with exactly the expected set of files. For example, 12/12 means all twelve requests were handled correctly.',
+  },
+  skipRecall: {
+    term: 'Skip recall',
+    tip: 'Of all messages that could safely skip retrieval, how many did the router actually skip? A score of 0.85 means it skipped 85 out of every 100 eligible messages.',
+  },
+  scopedMetrics: {
+    term: 'Scoped recall / precision',
+    tip: 'Recall: of messages that should search specific files, how many were routed that way? Precision: of messages routed to specific files, how many should have been? These measure the route choice.',
+  },
+  latencyPercentiles: {
+    term: 'Latency p50 / p95',
+    tip: 'p50 is the median response time: half of calls finish within it. p95 is the time within which 95% of calls finish. Together they show typical and slower responses.',
+  },
   hybrid: {
     term: 'hybrid search',
     tip: 'Meaning search and keyword search run together, then blended into one score.',
