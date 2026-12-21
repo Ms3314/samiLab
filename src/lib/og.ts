@@ -5,6 +5,7 @@ import { readFile } from 'node:fs/promises';
 import { createRequire } from 'node:module';
 import { tilesSvg } from './tiles';
 import { nightSvg } from './night';
+import { routerSvg } from './routerArt';
 
 const require = createRequire(import.meta.url);
 const font = (p: string) => readFile(require.resolve(p));
@@ -27,7 +28,7 @@ const h = (type: string, style: Record<string, unknown>, ...children: (Node | st
   props: { style, children: children.filter(Boolean) },
 });
 
-export interface OgInput { eyebrow: string; title: string; description?: string; footer?: string; /** A seed (the post's slug): puts that post's pattern in a panel on the right. */ pattern?: string; patternKind?: 'tiles' | 'night' }
+export interface OgInput { eyebrow: string; title: string; description?: string; footer?: string; /** A seed (the post's slug): puts that post's pattern in a panel on the right. */ pattern?: string; patternKind?: 'tiles' | 'night' | 'router' }
 
 export async function renderOg({ eyebrow, title, description, footer, pattern, patternKind }: OgInput): Promise<Buffer> {
   if (pattern) return renderPatternOg({ eyebrow, title, description, footer, pattern, patternKind });
@@ -56,7 +57,7 @@ export async function renderOg({ eyebrow, title, description, footer, pattern, p
 
 /** Pattern version: text on the left, the post's own tile pattern in a panel on the right, so the pattern shows when the link is shared. */
 async function renderPatternOg({ eyebrow, title, description, footer, pattern, patternKind }: OgInput): Promise<Buffer> {
-  const panelSvg = patternKind === 'night' ? nightSvg('og', pattern ?? '') : tilesSvg('og', pattern ?? '');
+  const panelSvg = patternKind === 'router' ? routerSvg('og') : patternKind === 'night' ? nightSvg('og', pattern ?? '') : tilesSvg('og', pattern ?? '');
   const png = new Resvg(panelSvg, { fitTo: { mode: 'width', value: 480 } }).render().asPng();
   const panel = `data:image/png;base64,${png.toString('base64')}`;
   const size = title.length > 70 ? 46 : title.length > 40 ? 56 : 66;

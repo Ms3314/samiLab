@@ -4,6 +4,7 @@ import Base from '../../layouts/Base.astro';
 import Toc from '../../components/Toc.astro';
 import Tiles from '../../components/Tiles.astro';
 import Night from '../../components/Night.astro';
+import RouterArt from '../../components/RouterArt.astro';
 import * as blog from '../../components/blog';
 import { getPosts, ogUrl, isoDate, minutesRead, type Post } from '../../lib/posts';
 
@@ -36,6 +37,7 @@ const minutes = minutesRead(post);
 
     {d.pattern === 'tiles' && <div class="banner"><Tiles variant="banner" seed={post.id} /></div>}
     {d.pattern === 'night' && <div class="banner"><Night variant="banner" seed={post.id} /></div>}
+    {d.pattern === 'router' && <div class="banner"><RouterArt variant="banner" /></div>}
 
     <div class="layout">
       <aside class="rail"><div class="sticky"><Toc headings={headings} /></div></aside>

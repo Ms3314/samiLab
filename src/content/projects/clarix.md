@@ -1,42 +1,31 @@
 ---
-source: "For now, adapted from the project’s README on GitHub. A fuller write-up is coming."
+source: "Based on the Clarix implementation and saved evaluation results."
 ---
 
 ## What it is
 
-Clarix is an AI classroom platform: *where teachers teach, and AI amplifies.* Teachers upload their course material (textbooks, notes, past papers) into a classroom. It is indexed into a vector store for that classroom, and students get an AI tutor that answers from *that* material instead of generic knowledge.
+Clarix is an AI study tutor for individual learners and educational institutions. Students can ask questions about their own notes and past papers, and the tutor uses that material to answer and show supporting sources. Teachers can also manage classroom resources and create quizzes for their students.
 
-It is a team project with two teammates. My part was the RAG pipeline and the eval harness behind it.
-
-## What works today
-
-| Area | Status |
-|---|---|
-| Teacher and student roles, auth, profiles | Working |
-| Classrooms: create, invite code, public or private join with approval, co-teachers | Working |
-| Resources: PDF upload, folders, PDF viewer, annotations, indexed for the tutor | Working |
-| RAG tutor: chat sessions per student over the classroom's resources | Working (no citations yet) |
-| Quizzes: manual and AI-generated, attempts, leaderboard | Working |
-| Announcements | Working |
-| Flashcards | Backend only |
-| Group chat, podcast-style lessons | Planned |
+I co-built Clarix with two teammates. My work includes the document retrieval pipeline, classroom resources, evaluations and the Learn layer. The classroom was our starting point, and I have also implemented individual accounts with a personal library in development.
 
 ## How the tutor finds its answers
 
-1. **Extract.** PDFs go through PyMuPDF, with a Tesseract OCR fallback for scanned pages. Past papers are split question by question, so a retrieved chunk is one whole question.
-2. **Index.** Each classroom gets its own Chroma collection, so one class never sees another's notes.
-3. **Retrieve and answer.** The student's question pulls the closest chunks from that collection, and the LLM answers from them.
+When a file is uploaded, Clarix extracts the text, using OCR for scanned pages when needed. Past papers are split by question so the tutor can retrieve complete questions. The text is indexed for search within the learner's library or classroom. The backend originally used Chroma Cloud. The current development version uses PostgreSQL with pgvector.
 
-## How it is evaluated
+When the student asks a question, the tutor retrieves relevant passages and uses them to generate a response. The sources are shown beneath the answer, so the student can go back to the material. I wanted to understand how often the retrieval step actually finds the right information.
 
-The eval harness runs offline, on a real textbook (*Operating Systems: Three Easy Pieces*), and never touches the app's database.
+## Evaluating retrieval
 
-- **150 frozen questions**, split 75 dev and 75 test, with 64 more held back for a later test.
-- **Retrieval ablations** over embedding models, chunk sizes, overlap and dense, BM25 or hybrid search, scored with Hit, Recall and Precision at k and MRR.
-- **Generation is scored by an LLM judge**, and the judge was checked against 4 models before it was trusted.
+I designed an evaluation set of 150 questions based on the textbook *Operating Systems: Three Easy Pieces*. I ran the retrieval comparisons on the 75-question development split, changing embedding models, chunk sizes and search methods. A combination of stronger embeddings, larger chunks and removing repeating page headers and footers improved Hit@5 from **55% to 77%**, and Recall@5 from **37% to 59%** on that split. Hit@5 measures how often the correct passage appears in the top five results. A later run with Qwen embeddings reached 88% Hit@5 and 69% Recall@5 on the same development split.
 
-The best configuration so far moved Hit@5 on the dev split from 0.55 to 0.77, and Recall@5 from 0.37 to 0.59.
+## The Learn layer
+
+Searching the notes on every student message wastes time and money. I built and tested a router using Jev 1.14 that decides whether the tutor should skip retrieval, search all notes, or search specific files. A second model call selects the files when needed.
+
+On 214 held-out messages, the router achieved **94.4% route accuracy**, with zero wrong skips and 12 out of 12 multi-file requests routed to exactly the right files. These results are from offline evaluations.
+
+I wrote about the router's design, decision models and evaluation in [Clarix Learn Layer: Routing Before Retrieval](/blog/clarix-learn-layer/).
 
 ## Stack
 
-React 19, Vite, Tailwind CSS 4 and Zustand on the front end. FastAPI, SQLAlchemy and Postgres (Supabase) with JWT auth on the back end. PyMuPDF, Tesseract, LangChain, Chroma Cloud and Ollama for the RAG side.
+React, Vite, Tailwind CSS, FastAPI, SQLAlchemy, PostgreSQL with pgvector on Supabase, PyMuPDF, OCR and OpenRouter. The app has been deployed through Vercel. Newer features are still being developed and tested.

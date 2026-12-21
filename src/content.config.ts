@@ -24,7 +24,7 @@ const posts = defineCollection({
       art: z.enum(covers as [string, ...string[]]).optional(),
       artTone: z.enum(tones as [string, ...string[]]).optional(),
       /** A pure-pattern illustration (a tile mosaic, or a night sky), different for every post: shown above the post, on the featured card and in the link preview image. */
-      pattern: z.enum(['tiles', 'night']).optional(),
+      pattern: z.enum(['tiles', 'night', 'router']).optional(),
       cover: image().optional(),
       coverAlt: z.string().optional(),
     }),

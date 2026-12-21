@@ -2,6 +2,7 @@
 import ProjectCover from './ProjectCover.astro';
 import Tiles from './Tiles.astro';
 import Night from './Night.astro';
+import RouterArt from './RouterArt.astro';
 import { postUrl, postArt, isoDate, minutesRead, type Post } from '../lib/posts';
 interface Props { post: Post }
 const { post } = Astro.props;
@@ -13,7 +14,9 @@ const art = postArt(post);
       ? <div class="pat"><Tiles variant="card" seed={post.id} /></div>
       : post.data.pattern === 'night'
         ? <div class="pat"><Night variant="card" seed={post.id} /></div>
-        : <ProjectCover cover={art.cover} tone={art.tone} label="" />}
+        : post.data.pattern === 'router'
+          ? <div class="pat"><RouterArt variant="card" /></div>
+          : <ProjectCover cover={art.cover} tone={art.tone} label="" />}
   </div>
   <div class="text">
     <p class="label new">New post</p>

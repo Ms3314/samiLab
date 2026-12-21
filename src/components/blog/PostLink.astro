@@ -5,6 +5,7 @@
 import { getEntry } from 'astro:content';
 import Tiles from '../Tiles.astro';
 import Night from '../Night.astro';
+import RouterArt from '../RouterArt.astro';
 import { postUrl } from '../../lib/posts';
 interface Props { slug: string }
 const { slug } = Astro.props;
@@ -13,8 +14,8 @@ if (!post) throw new Error(`<PostLink> found no post with slug "${slug}"`);
 const d = post.data;
 ---
 <a class="plink" href={postUrl(post)}><slot>{d.title}</slot><span class="card" role="tooltip" aria-hidden="true">
-  {(d.pattern === 'tiles' || d.pattern === 'night') && (
-    <span class="thumb">{d.pattern === 'tiles' ? <Tiles variant="card" seed={post.id} /> : <Night variant="card" seed={post.id} />}</span>
+  {(d.pattern === 'tiles' || d.pattern === 'night' || d.pattern === 'router') && (
+    <span class="thumb">{d.pattern === 'tiles' ? <Tiles variant="card" seed={post.id} /> : d.pattern === 'router' ? <RouterArt variant="card" /> : <Night variant="card" seed={post.id} />}</span>
   )}
   <span class="kind">Blog · {d.date.toISOString().slice(0, 10)}</span>
   <span class="t">{d.title}</span>

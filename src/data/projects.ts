@@ -22,11 +22,11 @@ export const projects: Project[] = [
   {
     slug: 'clarix',
     name: 'Clarix',
-    tagline: 'AI classroom with a RAG tutor',
+    tagline: 'AI study tutor that answers from your notes',
     summary:
-      'Team project with 2 teammates; I built the RAG pipeline (per-classroom Chroma collections, OCR fallback, past papers split question by question) and its eval harness: 150 frozen questions and retrieval ablations, scored by a judge validated against 4 models first.',
+      'Co-built with two teammates. I worked on classroom-scoped retrieval, OCR, question-level past-paper indexing, the Learn-layer router and the evaluation harness.',
     cover: 'clarix', tone: 'sage', featured: true,
-    stack: ['FastAPI', 'React', 'Chroma', 'OpenRouter', 'Tesseract'],
+    stack: ['FastAPI', 'React', 'PostgreSQL / pgvector', 'OpenRouter', 'Tesseract'],
     metrics: [
       { from: '0.55', value: '0.77', label: 'Hit@5, dev split' },
       { from: '0.37', value: '0.59', label: 'Recall@5, dev split' },
